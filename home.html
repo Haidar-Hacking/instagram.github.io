@@ -3,147 +3,198 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Haidar TV Home</title>
+<title>HaidarTV</title>
 <style>
-  :root { --bg:#07090f; --panel:#141826; --line:#ffffff1a; --accent:#ffb400; --text:#f4f6fb; --mute:#9aa3b8; }
+  :root { --accent:#ffb400; --text:#f5f7fb; --mute:#a7afc2; --glass:#ffffff12; --line:#ffffff1f; }
   * { box-sizing:border-box; margin:0; padding:0; }
   html,body { height:100%; background:#000; }
-  body { display:flex; align-items:center; justify-content:center; overflow:hidden;
-         font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; color:var(--text); }
+  body { display:flex; align-items:center; justify-content:center; overflow:hidden; color:var(--text);
+         font-family:system-ui,-apple-system,"Segoe UI",Roboto,Tahoma,sans-serif; -webkit-font-smoothing:antialiased; }
   button, input { font:inherit; color:inherit; }
 
-  /* 16:9 stage that scales to any screen; 1em ≈ 16px at 1280×720 */
+  /* 16:9 stage that scales to any screen; 1em = 16px at 1280×720 */
   .stage { width:min(100vw,177.78vh); aspect-ratio:16/9; position:relative; overflow:hidden;
-           font-size:min(1.25vw,2.222vh); background:var(--bg); }
-  .bg { position:absolute; inset:0; transition:background .6s; }
-  .bg::after { content:""; position:absolute; inset:0;
-               background:linear-gradient(to top, var(--bg) 38%, #07090fcc 60%, transparent 100%),
-                          linear-gradient(to left, transparent 30%, #07090f99 100%); }
+           font-size:min(1.25vw,2.222vh); background:#05060a; }
 
-  /* top bar */
-  .top { position:absolute; top:2em; inset-inline:4em; display:flex; align-items:center; gap:1.2em; z-index:3; }
-  .brand { font-weight:800; font-size:1.7em; letter-spacing:.03em; }
+  /* ---------- background: the focused app's own colours, softly enlarged ---------- */
+  .bg { position:absolute; inset:-4%; background-size:cover; background-position:center; opacity:0;
+        transition:opacity .9s ease; transform:scale(1.08); }
+  .bg.on { opacity:1; }
+  .shade { position:absolute; inset:0; pointer-events:none;
+           background:
+             linear-gradient(to top, #05060af2 0%, #05060ab8 42%, #05060a55 70%, #05060a99 100%),
+             linear-gradient(to left, #05060a00 35%, #05060acc 100%); }
+  .vignette { position:absolute; inset:0; pointer-events:none; box-shadow:inset 0 0 12em #000c; }
+
+  /* ---------- top bar ---------- */
+  .top { position:absolute; top:1.8em; inset-inline:3.6em; display:flex; align-items:center; gap:.8em; z-index:5; }
+  .brand { font-weight:900; font-size:1.75em; letter-spacing:.02em; display:flex; align-items:center; gap:.35em; }
+  .brand .logo { width:1.5em; height:1.05em; border:.16em solid var(--accent); border-radius:.28em; position:relative; }
+  .brand .logo::after { content:""; position:absolute; bottom:-.42em; left:50%; width:.6em; height:.14em;
+                        background:var(--accent); border-radius:1em; transform:translateX(-50%); }
   .brand b { color:var(--accent); }
   .sp { flex:1; }
-  .chip { border:0; background:#ffffff14; border-radius:99px; padding:.55em 1.2em; font-size:1.1em; cursor:pointer;
-          transition:transform .15s, background .15s; outline:none; color:var(--mute); }
-  .chip:focus, .chip:hover { background:#fff; color:#000; transform:scale(1.06); }
+  .chip { border:0; background:var(--glass); border-radius:99px; padding:.55em 1.15em; font-size:1em; cursor:pointer;
+          color:#dfe3ee; outline:none; transition:transform .18s, background .18s, color .18s;
+          backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .chip:focus, .chip:hover { background:#fff; color:#000; transform:scale(1.08); }
   .chip.on { background:var(--accent); color:#000; }
-  .clock { font-size:1.6em; font-variant-numeric:tabular-nums; margin-inline-start:.4em; }
+  .clockbox { text-align:start; margin-inline-start:.8em; line-height:1.15; }
+  .clock { font-size:1.9em; font-weight:300; font-variant-numeric:tabular-nums; }
+  .date { font-size:.85em; color:var(--mute); }
 
-  /* hero */
-  .hero { position:absolute; top:7em; inset-inline-start:4em; width:44%; z-index:2; }
-  .hero small { color:var(--accent); font-size:1.05em; font-weight:700; letter-spacing:.02em; }
-  .hero h2 { font-size:3em; line-height:1.15; margin:.2em 0 .25em; }
-  .hero p { color:#c9cfdc; font-size:1.2em; line-height:1.6; min-height:3.2em; }
+  /* ---------- hero ---------- */
+  .hero { position:absolute; top:7.2em; inset-inline-start:3.6em; width:52%; z-index:3;
+          transition:opacity .35s, transform .35s; }
+  .greet { color:var(--accent); font-weight:700; font-size:1.05em; }
+  .hero h1 { font-size:3.7em; font-weight:800; line-height:1.1; margin:.15em 0 .2em; letter-spacing:-.01em;
+             text-shadow:0 .1em 1em #0008; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hero p { color:#cfd5e2; font-size:1.15em; line-height:1.6; }
+  .deep .hero { opacity:0; transform:translateY(-1.5em); pointer-events:none; }
 
-  /* rows */
-  .rows { position:absolute; bottom:1.6em; inset-inline-start:4em; inset-inline-end:0; z-index:2; }
-  .label { font-size:1.15em; color:var(--mute); font-weight:600; margin-bottom:.5em; }
-  .row { display:flex; gap:1.4em; padding:.7em .8em 1em; margin-inline-start:-.8em; overflow:hidden; scroll-behavior:smooth; }
+  /* ---------- content ---------- */
+  .content { position:absolute; top:19.2em; bottom:0; inset-inline:0; z-index:4; overflow:hidden;
+             padding:0 3.6em 3em; transition:top .4s cubic-bezier(.2,.7,.2,1); }
+  .deep .content { top:6.4em; }
+  .label { font-size:1.15em; font-weight:700; color:#e7eaf2; margin:0 0 .2em; display:flex; align-items:center; gap:.5em; }
+  .label small { font-weight:400; color:var(--mute); font-size:.8em; }
+  .row { display:flex; gap:1.5em; padding:.9em 1em 1.3em; margin:0 -1em; overflow:hidden; }
+  .grid { display:flex; flex-wrap:wrap; gap:1.2em 1.35em; padding:.9em 1em 1.5em; margin:0 -1em; }
 
-  .app { flex:0 0 auto; width:7.6em; display:flex; flex-direction:column; align-items:center; gap:.55em;
-         cursor:pointer; outline:none; border:0; background:none; }
-  .ic { position:relative; width:7.6em; height:4.6em; border-radius:1em; display:grid; place-items:center; overflow:hidden;
-        font-size:1em; font-weight:800; box-shadow:0 .4em 1em #0006; transition:transform .15s, box-shadow .15s; }
-  .ic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .ic img.sys { object-fit:contain; padding:.6em; }
-  .ic .em { font-size:2.4em; line-height:1; }
-  .ic .tx { font-size:1.5em; }
-  .app span { font-size:.95em; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
-              transition:color .15s; }
-  .app:focus .ic, .app:hover .ic { transform:scale(1.12); box-shadow:0 0 0 .2em #fff, 0 1em 2em #000a; }
-  .app:focus span { color:#fff; }
-  .app.add .ic { background:transparent; border:.15em dashed #ffffff55; color:#ffffff99; font-size:1.8em; box-shadow:none; }
-  .editing .app:not(.add) .ic::after { content:"✎"; position:absolute; top:.3em; left:.4em; font-size:.9em; color:#fff;
-          background:#000a; border-radius:99px; width:1.6em; height:1.6em; display:grid; place-items:center; }
+  .tile { flex:0 0 auto; border:0; background:none; outline:none; cursor:pointer; display:flex; flex-direction:column;
+          align-items:center; gap:.6em; width:9.2em; }
+  .tile.big { width:13.2em; }
+  .art { position:relative; width:100%; aspect-ratio:16/9; border-radius:.9em; overflow:hidden; display:grid; place-items:center;
+         background:#1b1f2b; box-shadow:0 .5em 1.2em #0007; transition:transform .22s cubic-bezier(.2,.7,.2,1), box-shadow .22s; }
+  .art img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .art img.glyph { inset:0; margin:auto; width:auto; height:56%; object-fit:contain; filter:drop-shadow(0 .2em .4em #0006); }
+  .art .em { font-size:2.6em; line-height:1; }
+  .art .tx { font-size:1.6em; font-weight:800; letter-spacing:.02em; }
+  .big .art .em { font-size:3.6em; } .big .art .tx { font-size:2.2em; }
+  .art::after { content:""; position:absolute; inset:0; pointer-events:none; opacity:0;
+                background:linear-gradient(105deg, transparent 35%, #ffffff40 50%, transparent 65%);
+                background-size:250% 100%; background-position:120% 0; }
+  .tile .name { font-size:.92em; color:var(--mute); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+                transition:color .2s, transform .2s; }
+  .tile:focus .art, .tile:hover .art { transform:scale(1.1); box-shadow:0 0 0 .2em #fff, 0 1.2em 2.4em #000b, 0 0 3em var(--glow,#fff3); }
+  .tile:focus .art::after { opacity:1; animation:shine 1.1s ease .1s 1 forwards; }
+  .tile:focus .name { color:#fff; transform:translateY(.35em); }
+  @keyframes shine { from { background-position:120% 0; } to { background-position:-20% 0; } }
+  .tile.add .art { background:transparent; border:.14em dashed #ffffff55; box-shadow:none; color:#fff9; font-size:2em; }
+  .editing .tile:not(.add) .art { animation:wiggle .5s ease-in-out infinite alternate; }
+  .editing .tile:focus .art { animation:none; }
+  @keyframes wiggle { from { transform:rotate(-.6deg); } to { transform:rotate(.6deg); } }
+  .star { position:absolute; top:.45em; left:.5em; font-size:.85em; background:#000a; border-radius:99px; padding:.1em .45em; display:none; }
+  .editing .star { display:block; }
+  .empty { color:var(--mute); font-size:1em; padding:1em 0; }
 
-  .media { flex:0 0 auto; width:13em; height:7em; border-radius:1em; padding:.9em; display:flex; flex-direction:column;
-           justify-content:flex-end; cursor:pointer; outline:none; border:0; text-align:start; position:relative; overflow:hidden;
-           box-shadow:0 .4em 1em #0006; transition:transform .15s, box-shadow .15s; }
-  .media b { font-size:1.15em; } .media i { font-style:normal; font-size:.85em; opacity:.8; }
-  .media .bar { position:absolute; bottom:0; inset-inline:0; height:.3em; background:#ffffff33; }
-  .media .bar div { height:100%; background:var(--accent); }
-  .media:focus, .media:hover { transform:scale(1.08); box-shadow:0 0 0 .2em #fff, 0 1em 2em #000a; }
+  .hint { position:absolute; bottom:.9em; inset-inline-end:3.6em; color:#ffffff4d; font-size:.82em; z-index:5; }
 
-  /* app mode: no "continue watching" row, so the apps get the room */
-  .native .rows { bottom:3.5em; }
-  .native .app { width:10.5em; } .native .ic { width:10.5em; height:5.9em; }
-  .native .hero { top:9em; } .native .hero h2 { font-size:3.6em; }
-  .hint { position:absolute; bottom:.6em; inset-inline-end:4em; color:#ffffff40; font-size:.85em; z-index:2; }
-
-  /* editor */
-  .ov { position:absolute; inset:0; background:#000b; display:none; align-items:center; justify-content:center; z-index:10; }
-  .ov.show { display:flex; }
-  .dlg { width:34em; max-height:96%; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:1.4em; padding:1.6em; }
-  .dlg h3 { font-size:1.4em; margin-bottom:.8em; }
-  .prev { display:flex; justify-content:center; margin-bottom:1em; }
-  .prev .ic { width:9em; height:5.4em; }
-  .fld { display:block; margin-bottom:.8em; }
-  .fld small { display:block; color:var(--mute); font-size:.9em; margin-bottom:.3em; }
-  .fld input[type=text], .fld input[type=url] { width:100%; background:#0003; border:1px solid var(--line); border-radius:.6em;
-          padding:.55em .8em; font-size:1em; outline:none; }
-  .fld input:focus { border-color:var(--accent); }
-  .colors { display:flex; gap:.5em; flex-wrap:wrap; }
-  .sw { width:2em; height:2em; border-radius:50%; border:.15em solid transparent; cursor:pointer; outline:none; }
-  .sw.sel, .sw:focus { border-color:#fff; transform:scale(1.15); }
-  .btns { display:flex; gap:.6em; flex-wrap:wrap; margin-top:1em; }
-  .btn { border:0; border-radius:.7em; padding:.6em 1.2em; font-size:1em; cursor:pointer; background:#ffffff14; outline:none; }
-  .btn:focus, .btn:hover { box-shadow:0 0 0 .15em #fff; }
-  .btn.pri { background:var(--accent); color:#000; font-weight:700; }
+  /* ---------- dialogs ---------- */
+  .ov { position:absolute; inset:0; background:#000a; display:none; align-items:center; justify-content:center; z-index:20;
+        backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  .ov.show { display:flex; animation:fade .2s ease; }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  .dlg { width:38em; max-height:94%; overflow:auto; background:#151925f2; border:1px solid var(--line); border-radius:1.4em;
+         padding:1.5em 1.7em; box-shadow:0 2em 5em #000c; }
+  .dlg h3 { font-size:1.4em; margin-bottom:.9em; display:flex; align-items:center; gap:.6em; }
+  .dlg .cols { display:flex; gap:1.4em; align-items:flex-start; }
+  .dlg .cols > div:last-child { flex:1; }
+  .prev { width:12em; flex:0 0 auto; }
+  .fld { display:block; margin-bottom:.75em; }
+  .fld small { display:block; color:var(--mute); font-size:.88em; margin-bottom:.3em; }
+  .fld input { width:100%; background:#0005; border:1px solid var(--line); border-radius:.6em; padding:.55em .8em; font-size:1em; outline:none; }
+  .fld input:focus { border-color:var(--accent); box-shadow:0 0 0 .15em #ffb40033; }
+  .swatches { display:flex; gap:.5em; flex-wrap:wrap; }
+  .sw { width:2.1em; height:2.1em; border-radius:50%; border:.15em solid transparent; cursor:pointer; outline:none; transition:transform .15s; }
+  .sw.sel { border-color:#fff; }
+  .sw:focus { transform:scale(1.2); box-shadow:0 0 0 .15em #fff; }
+  .sw.auto { background:conic-gradient(#e62117,#ffb400,#1db954,#2980b9,#8e44ad,#e62117); }
+  .walls { display:grid; grid-template-columns:repeat(4,1fr); gap:.7em; }
+  .wall { aspect-ratio:16/9; border-radius:.7em; border:.15em solid transparent; cursor:pointer; outline:none; background-size:cover;
+          background-position:center; display:flex; align-items:flex-end; padding:.35em .5em; font-size:.85em; font-weight:700;
+          text-shadow:0 1px 3px #000; transition:transform .15s; }
+  .wall.sel { border-color:#fff; }
+  .wall:focus { transform:scale(1.08); box-shadow:0 0 0 .15em #fff; }
+  .btns { display:flex; gap:.55em; flex-wrap:wrap; margin-top:.9em; }
+  .btn { border:0; border-radius:.7em; padding:.6em 1.15em; font-size:.98em; cursor:pointer; background:#ffffff17; outline:none; transition:transform .15s; }
+  .btn:focus, .btn:hover { box-shadow:0 0 0 .15em #fff; transform:scale(1.05); }
+  .btn.pri { background:var(--accent); color:#000; font-weight:800; }
   .btn.del { background:#c0392b; }
+  .btn.on { background:var(--accent); color:#000; }
   .file { display:none; }
-  .toast { position:absolute; top:5.5em; left:50%; transform:translateX(-50%); background:#fff; color:#000; padding:.5em 1.2em;
-           border-radius:99px; font-size:1em; opacity:0; transition:opacity .3s; z-index:11; pointer-events:none; }
-  .toast.show { opacity:1; }
+  .toast { position:absolute; bottom:2.2em; left:50%; transform:translate(-50%,1em); background:#fff; color:#000; padding:.55em 1.3em;
+           border-radius:99px; font-size:1em; font-weight:600; opacity:0; transition:opacity .3s, transform .3s; z-index:30; pointer-events:none; }
+  .toast.show { opacity:1; transform:translate(-50%,0); }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <div class="bg" id="bg"></div>
+  <div class="bg" id="bgA"></div><div class="bg" id="bgB"></div>
+  <div class="shade"></div><div class="vignette"></div>
 
-  <div class="top">
-    <div class="brand">Haidar<b>TV</b></div>
+  <header class="top">
+    <div class="brand"><span class="logo"></span><span>Haidar<b>TV</b></span></div>
     <div class="sp"></div>
-    <button class="chip" data-nav="0" id="setBtn" style="display:none">⚙ الإعدادات</button>
-    <button class="chip" data-nav="0" id="editBtn">✎ تخصيص</button>
-    <button class="chip" data-nav="0" id="resetBtn" style="display:none">↺ الافتراضي</button>
-    <div class="clock" id="clock"></div>
-  </div>
+    <button class="chip" data-nav id="setBtn" style="display:none">⚙ الإعدادات</button>
+    <button class="chip" data-nav id="themeBtn">🎨 المظهر</button>
+    <button class="chip" data-nav id="editBtn">✎ تخصيص</button>
+    <button class="chip" data-nav id="resetBtn" style="display:none">↺ الافتراضي</button>
+    <div class="clockbox"><div class="clock" id="clock"></div><div class="date" id="date"></div></div>
+  </header>
 
-  <div class="hero">
-    <small id="hk">مقترح لك</small>
-    <h2 id="ht">أهلاً بيك</h2>
-    <p id="hp">تنقّل بالأسهم، واضغط "تخصيص" حتى تغيّر رموز التطبيقات.</p>
-  </div>
+  <section class="hero">
+    <div class="greet" id="greet"></div>
+    <h1 id="ht">HaidarTV</h1>
+    <p id="hp">تنقّل بالأسهم واضغط OK للفتح.</p>
+  </section>
 
-  <div class="rows">
-    <div class="label">تطبيقاتك</div>
-    <div class="row" id="apps"></div>
-    <div class="label" id="mediaLabel">كمل المشاهدة</div>
-    <div class="row" id="media"></div>
-  </div>
-  <div class="hint">الأسهم للتنقل · OK للفتح</div>
+  <main class="content" id="content">
+    <div class="label" id="favLabel">المفضلة</div>
+    <div class="row" id="fav"></div>
+    <div class="label">كل التطبيقات <small id="count"></small></div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <div class="hint">الأسهم للتنقل · OK للفتح · رجوع للخلف</div>
 
   <!-- app editor -->
   <div class="ov" id="ov">
     <div class="dlg" role="dialog" aria-modal="true">
       <h3 id="dlgT">تعديل التطبيق</h3>
-      <div class="prev"><div class="ic" id="pv"></div></div>
-      <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav="d"></label>
-      <label class="fld"><small id="iconHint">الرمز: رابط صورة، أو إيموجي، أو حروف</small><input type="text" id="fIcon" data-nav="d" placeholder="https://... أو 🎬"></label>
-      <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav="d" placeholder="https://www.youtube.com"></label>
-      <div class="fld"><small>لون الخلفية</small><div class="colors" id="colors"></div></div>
+      <div class="cols">
+        <div class="prev"><div class="tile big" style="width:100%"><div class="art" id="pv"></div></div></div>
+        <div>
+          <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav></label>
+          <label class="fld"><small id="iconHint">الرمز</small><input type="text" id="fIcon" data-nav placeholder="https://... أو 🎬"></label>
+          <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav placeholder="https://www.youtube.com"></label>
+        </div>
+      </div>
+      <div class="fld"><small>لون الخلفية</small><div class="swatches" id="colors"></div></div>
       <input type="file" accept="image/*" class="file" id="file">
       <div class="btns">
-        <button class="btn" data-nav="d" id="pickBtn">🖼️ صورة من الجهاز</button>
-        <button class="btn" data-nav="d" id="mvR">→ نقل</button>
-        <button class="btn" data-nav="d" id="mvL">نقل ←</button>
+        <button class="btn" data-nav id="pickBtn">🖼️ صورة من الجهاز</button>
+        <button class="btn" data-nav id="favBtn">⭐ بالمفضلة</button>
+        <button class="btn" data-nav id="mvR">→ قبل</button>
+        <button class="btn" data-nav id="mvL">بعد ←</button>
       </div>
       <div class="btns">
-        <button class="btn pri" data-nav="d" id="saveBtn">حفظ</button>
-        <button class="btn" data-nav="d" id="cancelBtn">إلغاء</button>
-        <button class="btn del" data-nav="d" id="delBtn">حذف</button>
+        <button class="btn pri" data-nav id="saveBtn">حفظ</button>
+        <button class="btn" data-nav id="cancelBtn">إلغاء</button>
+        <button class="btn del" data-nav id="delBtn">حذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- appearance -->
+  <div class="ov" id="ovT">
+    <div class="dlg" role="dialog" aria-modal="true">
+      <h3>🎨 المظهر</h3>
+      <div class="fld"><small>الخلفية</small><div class="walls" id="walls"></div></div>
+      <div class="fld"><small>لون التمييز</small><div class="swatches" id="accents"></div></div>
+      <input type="file" accept="image/*" class="file" id="wallFile">
+      <div class="btns">
+        <button class="btn" data-nav id="wallPick">🖼️ صورتي كخلفية</button>
+        <button class="btn pri" data-nav id="themeDone">تم</button>
       </div>
     </div>
   </div>
@@ -154,32 +205,42 @@
 (function () {
   /* Inside the Android TV app, window.Android lists and launches the TV's real apps. */
   var NATIVE = !!(window.Android && typeof window.Android.getApps === "function");
-  var KEY = NATIVE ? "haidartv.native.v1" : "haidartv.apps.v1", HKEY = KEY + ".hidden";
-  var SYS = {}, SYSICON = {};
-  var COLORS = ["#e62117","#101010","#1fb86a","#14307a","#1d1d1f","#0a8f8f","#1db954","#8e44ad","#f39c12","#2980b9","#ffffff"];
-  var DEFAULT = [
-    { name:"YouTube",  icon:"▶",  color:"#e62117", link:"https://www.youtube.com" },
-    { name:"Netflix",  icon:"N",  color:"#101010", link:"https://www.netflix.com" },
-    { name:"شاهد",     icon:"ش",  color:"#1fb86a", link:"https://shahid.mbc.net" },
-    { name:"Disney+",  icon:"D+", color:"#14307a", link:"https://www.disneyplus.com" },
-    { name:"Apple TV", icon:"tv", color:"#1d1d1f", link:"https://tv.apple.com" },
-    { name:"Spotify",  icon:"🎵", color:"#1db954", link:"https://open.spotify.com" },
-    { name:"المتصفح",  icon:"🌐", color:"#2980b9", link:"" }
+  var KEY = NATIVE ? "haidartv.native.v1" : "haidartv.apps.v1", HKEY = KEY + ".hidden", TKEY = "haidartv.theme.v1", MKEY = KEY + ".v2";
+  var COLORS = ["", "#e62117","#141414","#1fb86a","#14307a","#0a8f8f","#8e44ad","#f39c12","#2980b9","#c2185b","#37474f","#ffffff"];
+  var ACCENTS = ["#ffb400","#4da3ff","#ff5c8a","#3ddc97","#b388ff","#ff7a45","#ffffff"];
+  var WALLS = [
+    { id:"auto",   name:"تلقائي" },
+    { id:"night",  name:"ليلي",   css:"radial-gradient(120% 120% at 80% 0%,#2b3a8a,#0b0f2a 55%,#05060a)" },
+    { id:"sunset", name:"غروب",   css:"radial-gradient(120% 120% at 80% 0%,#ff7a45,#8e2453 45%,#1a0b1f 80%)" },
+    { id:"ocean",  name:"بحر",    css:"radial-gradient(120% 120% at 80% 0%,#00b4d8,#0a3d62 50%,#03111f 85%)" },
+    { id:"forest", name:"غابة",   css:"radial-gradient(120% 120% at 80% 0%,#3ddc97,#11503a 50%,#04140e 85%)" },
+    { id:"aurora", name:"شفق",    css:"linear-gradient(135deg,#0f2027,#203a43 40%,#6a3093 75%,#a044ff)" },
+    { id:"gold",   name:"ذهبي",   css:"radial-gradient(120% 120% at 80% 0%,#c9a227,#4a3a10 50%,#0d0a04 85%)" },
+    { id:"custom", name:"صورتي" }
   ];
-  var MEDIA = [
-    ["فيلم الأكشن","فيلم · 2024",.35,"#c0392b","#2b0b0b"],
-    ["دراما رمضان","مسلسل · الحلقة 12",.7,"#2980b9","#08192b"],
-    ["وثائقي الطبيعة","وثائقي · 45 د",.2,"#27ae60","#06210f"],
-    ["كرتون الأطفال","أطفال · الموسم 2",.55,"#f39c12","#2b1a02"],
-    ["مباراة اليوم","رياضة · مباشر",.9,"#8e44ad","#1a0b2b"]
+  var DEFAULT = [
+    { name:"YouTube",  icon:"▶",  color:"#e62117", link:"https://www.youtube.com",     fav:true },
+    { name:"Netflix",  icon:"N",  color:"#141414", link:"https://www.netflix.com",     fav:true },
+    { name:"شاهد",     icon:"ش",  color:"#1fb86a", link:"https://shahid.mbc.net",      fav:true },
+    { name:"Disney+",  icon:"D+", color:"#14307a", link:"https://www.disneyplus.com",  fav:true },
+    { name:"Apple TV", icon:"tv", color:"#37474f", link:"https://tv.apple.com" },
+    { name:"Spotify",  icon:"🎵", color:"#1fb86a", link:"https://open.spotify.com" },
+    { name:"المتصفح",  icon:"🌐", color:"#2980b9", link:"" },
+    { name:"الصور",    icon:"🖼️", color:"#8e44ad", link:"" }
   ];
 
-  /* storage is wrapped so the page still works if the browser blocks it */
+  function $(id) { return document.getElementById(id); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) return s; } catch (e) {} return NATIVE ? [] : clone(DEFAULT); }
-  function loadHidden() { try { var h = JSON.parse(localStorage.getItem(HKEY)); if (Array.isArray(h)) return h; } catch (e) {} return []; }
-  function saveHidden() { try { localStorage.setItem(HKEY, JSON.stringify(hidden)); } catch (e) {} }
-  /* keep the list in step with what is installed: drop removed apps, append new ones */
+  function get(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast("ما انحفظ: الذاكرة ممتلئة أو محجوبة"); return false; } }
+
+  var apps = get(KEY, null), hidden = get(HKEY, []), theme = get(TKEY, { wall:"auto", accent:"#ffb400", custom:"" });
+  if (!Array.isArray(apps)) apps = NATIVE ? [] : clone(DEFAULT);
+  if (!Array.isArray(hidden)) hidden = [];
+  var editing = false, cur = -1, draft = null, SYS = {}, ICON = {}, TINY = {}, TONE = {};
+  function save() { return put(KEY, apps); }
+
+  /* ---------- installed apps (TV only) ---------- */
   function sync() {
     if (!NATIVE) return;
     var list = []; try { list = JSON.parse(window.Android.getApps()); } catch (e) {}
@@ -187,141 +248,183 @@
     var have = {};
     apps = apps.filter(function (a) { if (!a.pkg) return true; have[a.pkg] = 1; return !!SYS[a.pkg]; });
     list.forEach(function (x) {
-      if (!have[x.pkg] && hidden.indexOf(x.pkg) < 0) apps.push({ name:x.name, icon:"", color:"#1d1d1f", link:"", pkg:x.pkg });
+      if (!have[x.pkg] && hidden.indexOf(x.pkg) < 0) apps.push({ name:x.name, icon:"", color:"", link:"", pkg:x.pkg });
     });
+    if (!get(MKEY, false)) {                 /* first run of this design: auto colours + 5 favourites */
+      apps.forEach(function (a, i) { if (a.pkg && a.color === "#1d1d1f") a.color = ""; if (a.fav === undefined) a.fav = i < 5; });
+      put(MKEY, true);
+    }
     save();
   }
   function sysIcon(pkg) {
-    if (!(pkg in SYSICON)) { try { SYSICON[pkg] = window.Android.getIcon(pkg) || ""; } catch (e) { SYSICON[pkg] = ""; } }
-    return SYSICON[pkg];
-  }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(apps)); return true; } catch (e) { toast("ما انحفظ: الذاكرة ممتلئة أو محجوبة"); return false; } }
-
-  var apps = load(), hidden = loadHidden(), editing = false, cur = -1, draft = null;
-  function $(id) { return document.getElementById(id); }
-
-  function isImg(s) { return /^(https?:|data:image\/)/.test(s || ""); }
-  function isLight(hex) { var n = parseInt((hex || "#000").slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) > 160; }
-  var EMOJI; try { EMOJI = new RegExp("\\p{Extended_Pictographic}", "u"); } catch (e) { EMOJI = /[☀-➿\ud83c-\udbff]/; }
-  function paintIcon(el, a) {
-    el.innerHTML = ""; el.style.background = a.color || "#222"; el.style.color = isLight(a.color) ? "#000" : "#fff";
-    var v = (a.icon || "").trim();
-    if (!v && a.pkg && sysIcon(a.pkg)) {          /* the app's own TV banner or icon */
-      var si = new Image(); si.alt = ""; si.src = sysIcon(a.pkg);
-      if (!(SYS[a.pkg] && SYS[a.pkg].banner)) si.className = "sys";
-      el.appendChild(si); return;
-    }
-    if (isImg(v)) {
-      var im = new Image(); im.alt = ""; im.src = v;
-      im.onerror = function () { el.innerHTML = ""; addText(el, a.name); };
-      el.appendChild(im);
-    } else addText(el, v || a.name || "?");
-  }
-  function addText(el, v) {
-    var s = document.createElement("div"), emoji = EMOJI.test(v);
-    s.className = emoji ? "em" : "tx";
-    s.textContent = emoji ? v : v.slice(0, 3);
-    el.appendChild(s);
+    if (!(pkg in ICON)) { try { ICON[pkg] = window.Android.getIcon(pkg) || ""; } catch (e) { ICON[pkg] = ""; } }
+    return ICON[pkg];
   }
 
-  /* render */
-  function renderApps() {
-    var box = $("apps"); box.innerHTML = "";
-    apps.forEach(function (a, i) {
-      var b = document.createElement("button"); b.className = "app"; b.setAttribute("data-nav", "1");
-      var ic = document.createElement("div"); ic.className = "ic"; paintIcon(ic, a);
-      var sp = document.createElement("span"); sp.textContent = a.name;
-      b.appendChild(ic); b.appendChild(sp);
-      b.onfocus = function () {
-        hero(editing ? "وضع التخصيص" : "تطبيق", a.name,
-             editing ? "اضغط OK حتى تغيّر الاسم أو الرمز أو اللون."
-                     : (a.link || a.pkg ? "اضغط OK لفتح " + a.name : "ما محدد له رابط، فعّل التخصيص وأضف رابط."), a.color);
-      };
-      b.onclick = function () { editing ? openEditor(i) : openApp(a); };
-      box.appendChild(b);
+  /* ---------- image helpers ---------- */
+  function loadImg(src, cb) { var im = new Image(); im.onload = function () { cb(im); }; im.onerror = function () { cb(null); }; im.src = src; }
+  /* a tiny copy, stretched over the screen, gives a soft blurred backdrop without a costly CSS blur */
+  function tiny(src, cb) {
+    if (TINY[src] !== undefined) return cb(TINY[src]);
+    loadImg(src, function (im) {
+      var out = "";
+      if (im) try {
+        var W = 24, H = 13, c = document.createElement("canvas"); c.width = W; c.height = H;
+        var r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+        c.getContext("2d").drawImage(im, (W - w) / 2, (H - h) / 2, w, h); out = c.toDataURL("image/png");
+      } catch (e) { out = ""; }
+      TINY[src] = out; cb(out);
     });
+  }
+  /* the icon's main colour, darkened, for tiles of apps that only have a square icon */
+  function tone(src, cb) {
+    if (TONE[src]) return cb(TONE[src]);
+    loadImg(src, function (im) {
+      var col = "#262b38";
+      if (im) try {
+        var c = document.createElement("canvas"); c.width = c.height = 16; var g = c.getContext("2d"); g.drawImage(im, 0, 0, 16, 16);
+        var d = g.getImageData(0, 0, 16, 16).data, R = 0, G = 0, B = 0, n = 0;
+        for (var i = 0; i < d.length; i += 4) {
+          var mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]);
+          if (d[i+3] < 128 || mx - mn < 28) continue;      /* skip transparent and grey pixels */
+          R += d[i]; G += d[i+1]; B += d[i+2]; n++;
+        }
+        if (n) { var k = .42; col = "rgb(" + [R/n*k+14, G/n*k+16, B/n*k+22].map(Math.round).join(",") + ")"; }
+      } catch (e) {}
+      TONE[src] = col; cb(col);
+    });
+  }
+  function isImg(s) { return /^(https?:|data:image\/)/.test(s || ""); }
+  function isLight(c) {
+    var m = /^#([0-9a-f]{6})$/i.exec(c || ""); if (!m) return false; var n = parseInt(m[1], 16);
+    return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) > 165;
+  }
+  var EMOJI; try { EMOJI = new RegExp("\\p{Extended_Pictographic}", "u"); } catch (e) { EMOJI = /[☀-➿\ud83c-\udbff]/; }
+
+  /* what an app looks like: its picture (if any) and a colour */
+  function look(a) {
+    var v = (a.icon || "").trim();
+    if (!v && a.pkg && sysIcon(a.pkg)) return { img:sysIcon(a.pkg), cover:!!(SYS[a.pkg] && SYS[a.pkg].banner), color:a.color };
+    if (isImg(v)) return { img:v, cover:true, color:a.color };
+    return { text:v || a.name || "?", color:a.color || "#2a3042" };
+  }
+  function paint(el, a) {
+    var L = look(a); el.innerHTML = ""; el.style.background = L.color || "#1b1f2b"; el.style.color = isLight(L.color) ? "#000" : "#fff";
+    if (L.img) {
+      var im = new Image(); im.alt = ""; im.src = L.img; if (!L.cover) im.className = "glyph";
+      im.onerror = function () { el.innerHTML = ""; text(el, a.name); };
+      el.appendChild(im);
+      if (!L.cover && !L.color) tone(L.img, function (c) { el.style.background = c; });
+    } else text(el, L.text);
+    var st = document.createElement("span"); st.className = "star"; st.textContent = a.fav ? "⭐" : "☆"; el.appendChild(st);
+  }
+  function text(el, v) {
+    var s = document.createElement("div"), e = EMOJI.test(v);
+    s.className = e ? "em" : "tx"; s.textContent = e ? v : v.slice(0, 3); el.appendChild(s);
+  }
+
+  /* ---------- background ---------- */
+  var front = $("bgA"), back = $("bgB"), lastBg = "";
+  function setBg(css) {
+    if (css === lastBg) return; lastBg = css;
+    back.style.background = css; back.style.backgroundSize = "cover"; back.style.backgroundPosition = "center";
+    back.classList.add("on"); front.classList.remove("on"); var t = front; front = back; back = t;
+  }
+  function wallCss() {
+    if (theme.wall === "custom" && theme.custom) return "url(" + theme.custom + ") center/cover";
+    for (var i = 0; i < WALLS.length; i++) if (WALLS[i].id === theme.wall && WALLS[i].css) return WALLS[i].css;
+    return "";
+  }
+  function bgFor(a) {
+    var fixed = wallCss(); if (fixed) return setBg(fixed);
+    var L = a ? look(a) : null;
+    if (L && L.img) {
+      tiny(L.img, function (t) {
+        if (t) setBg("url(" + t + ") center/cover");
+        else setBg("radial-gradient(120% 120% at 80% 0%," + (L.color || "#2b3a8a") + ",#05060a 70%)");
+      });
+    } else setBg("radial-gradient(120% 120% at 80% 0%," + ((L && L.color) || "#2b3a8a") + ",#05060a 70%)");
+  }
+
+  /* ---------- render ---------- */
+  function hero(k, t, p) { $("greet").textContent = k; $("ht").textContent = t; $("hp").textContent = p; }
+  function greeting() { var h = new Date().getHours(); return h >= 5 && h < 12 ? "صباح الخير ☀️" : h >= 12 && h < 18 ? "مساء الخير 🌤️" : "مساء الخير 🌙"; }
+
+  function tile(a, i, big) {
+    var b = document.createElement("button"); b.className = "tile" + (big ? " big" : ""); b.setAttribute("data-nav", "");
+    b.setAttribute("data-i", i);
+    var art = document.createElement("div"); art.className = "art"; paint(art, a);
+    var nm = document.createElement("span"); nm.className = "name"; nm.textContent = a.name;
+    b.appendChild(art); b.appendChild(nm);
+    b.onfocus = function () {
+      $("stage").classList.toggle("deep", !big && !editing);
+      var L = look(a); b.style.setProperty("--glow", (L.color && L.color.charAt(0) === "#" ? L.color : "#ffffff") + "55");
+      hero(editing ? "وضع التخصيص" : greeting(), a.name,
+           editing ? "اضغط OK حتى تغيّر الاسم أو الرمز أو اللون أو تضيفه للمفضلة."
+                   : (a.pkg || a.link ? "اضغط OK للفتح" : "ما محدد له رابط. فعّل التخصيص وأضف رابط."));
+      bgFor(a);
+    };
+    b.onclick = function () { editing ? openEditor(i) : openApp(a); };
+    return b;
+  }
+  function render() {
+    var fav = $("fav"), grid = $("grid"); fav.innerHTML = ""; grid.innerHTML = "";
+    var nf = 0, ng = 0;
+    apps.forEach(function (a, i) { if (a.fav) { fav.appendChild(tile(a, i, true)); nf++; } else { grid.appendChild(tile(a, i, false)); ng++; } });
     if (editing) {
-      var add = document.createElement("button"); add.className = "app add"; add.setAttribute("data-nav", "1");
-      add.innerHTML = '<div class="ic">+</div><span>إضافة</span>';
-      add.onfocus = function () { hero("وضع التخصيص", "تطبيق جديد", "أضف تطبيق برمزك الخاص.", "#333333"); };
+      var add = document.createElement("button"); add.className = "tile add"; add.setAttribute("data-nav", "");
+      add.innerHTML = '<div class="art">+</div><span class="name">إضافة</span>';
+      add.onfocus = function () { $("stage").classList.add("deep"); hero("وضع التخصيص", "تطبيق جديد", "أضف اختصار لموقع برمزك الخاص."); };
       add.onclick = function () { openEditor(-1); };
-      box.appendChild(add);
+      grid.appendChild(add);
     }
+    if (!nf) { var e = document.createElement("div"); e.className = "empty"; e.textContent = "ما عندك مفضلة. فعّل التخصيص واختار ⭐ لأي تطبيق."; fav.appendChild(e); }
+    $("count").textContent = ng ? "(" + ng + ")" : "";
     $("stage").classList.toggle("editing", editing);
   }
-  function renderMedia() {
-    var box = $("media");
-    MEDIA.forEach(function (m) {
-      var b = document.createElement("button"); b.className = "media"; b.setAttribute("data-nav", "2");
-      b.style.background = "linear-gradient(160deg," + m[3] + "," + m[4] + ")";
-      b.innerHTML = "<b></b><i></i><div class='bar'><div></div></div>";
-      b.querySelector("b").textContent = m[0]; b.querySelector("i").textContent = m[1];
-      b.querySelector(".bar div").style.width = (m[2] * 100) + "%";
-      b.onfocus = function () { hero(m[1], m[0], "تابع من وين وقفت · باقي " + Math.round((1 - m[2]) * 100) + "%", m[3]); };
-      box.appendChild(b);
-    });
-  }
-  function hero(k, t, p, color) {
-    $("hk").textContent = k; $("ht").textContent = t; $("hp").textContent = p;
-    var c = /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#3a1c6b";
-    $("bg").style.background = "radial-gradient(110% 100% at 85% 0%," + c + "aa, transparent 65%), #07090f";
-  }
+  function tileFor(i) { return document.querySelector('.tile[data-i="' + i + '"]'); }
+  function firstTile() { return document.querySelector(".content .tile") || $("editBtn"); }
+
   function openApp(a) {
     if (a.pkg && NATIVE) { window.Android.launch(a.pkg); return; }
     if (!a.link) { toast("ما محدد رابط لهذا التطبيق"); return; }
     if (NATIVE) window.Android.openUrl(a.link); else window.location.href = a.link;
   }
 
-  /* editor */
+  /* ---------- app editor ---------- */
   function openEditor(i) {
     cur = i;
-    draft = i < 0 ? { name:"تطبيق جديد", icon:"", color:COLORS[9], link:"" } : clone(apps[i]);
-    $("dlgT").textContent = i < 0 ? "إضافة تطبيق" : "تعديل التطبيق";
+    draft = i < 0 ? { name:"تطبيق جديد", icon:"🌐", color:"#2980b9", link:"", fav:false } : clone(apps[i]);
+    $("dlgT").textContent = i < 0 ? "إضافة تطبيق" : "تعديل " + draft.name;
     $("fName").value = draft.name;
     $("fIcon").value = (draft.icon || "").indexOf("data:") === 0 ? "(صورة من الجهاز)" : (draft.icon || "");
     $("fLink").value = draft.link || "";
-    $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
-    $("delBtn").textContent = draft.pkg ? "إخفاء" : "حذف";
     $("linkFld").style.display = draft.pkg ? "none" : "";
-    $("iconHint").textContent = draft.pkg ? "الرمز: اتركه فارغ للرمز الأصلي، أو رابط صورة، أو إيموجي"
-                                          : "الرمز: رابط صورة، أو إيموجي، أو حروف";
-    drawSwatches(); preview();
-    $("ov").classList.add("show"); $("fName").focus();
+    $("iconHint").textContent = draft.pkg ? "الرمز: اتركه فارغ للشعار الأصلي، أو رابط صورة، أو إيموجي" : "الرمز: رابط صورة، أو إيموجي، أو حروف";
+    $("delBtn").textContent = draft.pkg ? "إخفاء" : "حذف";
+    $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
+    favLabel(); swatches(); preview();
+    $("ov").classList.add("show"); focusIn($("fName"));
   }
-  function closeEditor() { $("ov").classList.remove("show"); renderApps(); refocusApp(); }
-  function refocusApp() {
-    var list = $("apps").children, n = cur < 0 ? apps.length - 1 : cur;
-    var t = list[Math.max(0, Math.min(n, list.length - 1))]; focusIn(t || $("editBtn"));
-  }
-  function preview() { paintIcon($("pv"), draft); }
-  function drawSwatches() {
+  function favLabel() { $("favBtn").textContent = draft.fav ? "⭐ بالمفضلة" : "☆ أضف للمفضلة"; $("favBtn").classList.toggle("on", !!draft.fav); }
+  function preview() { paint($("pv"), draft); }
+  function swatches() {
     var box = $("colors"); box.innerHTML = "";
     COLORS.forEach(function (c, ci) {
-      var s = document.createElement("button"); s.className = "sw" + (c === draft.color ? " sel" : "");
-      s.style.background = c; s.setAttribute("data-nav", "d"); s.setAttribute("aria-label", c);
-      s.onclick = function () { draft.color = c; drawSwatches(); preview(); box.children[ci].focus(); };
+      var s = document.createElement("button"); s.className = "sw" + (c ? "" : " auto") + ((draft.color || "") === c ? " sel" : "");
+      if (c) s.style.background = c; s.setAttribute("data-nav", ""); s.title = c || "تلقائي";
+      s.onclick = function () { draft.color = c; swatches(); preview(); focusIn(box.children[ci]); };
       box.appendChild(s);
     });
   }
+  function closeEditor() { $("ov").classList.remove("show"); render(); focusIn(tileFor(cur) || firstTile()); }
   $("fName").oninput = function () { draft.name = this.value; preview(); };
   $("fIcon").oninput = function () { draft.icon = this.value.trim(); preview(); };
   $("fLink").oninput = function () { draft.link = this.value.trim(); };
+  $("favBtn").onclick = function () { draft.fav = !draft.fav; favLabel(); preview(); };
   $("pickBtn").onclick = function () { $("file").click(); };
   $("file").onchange = function () {
-    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
-    var rd = new FileReader();
-    rd.onload = function () {
-      var im = new Image();
-      im.onload = function () {            /* shrink to 256×154 so storage stays small */
-        var W = 256, H = 154, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
-        var r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
-        cv.getContext("2d").drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-        draft.icon = cv.toDataURL("image/jpeg", .85); $("fIcon").value = "(صورة من الجهاز)"; preview();
-      };
-      im.onerror = function () { toast("ما كدرت أقرا الصورة"); };
-      im.src = rd.result;
-    };
-    rd.readAsDataURL(f);
+    readImage(this, 384, 216, .85, function (url) { draft.icon = url; $("fIcon").value = "(صورة من الجهاز)"; preview(); });
   };
   $("saveBtn").onclick = function () {
     draft.name = (draft.name || "").trim() || "تطبيق";
@@ -334,76 +437,152 @@
   $("delBtn").onclick = function () {
     var a = apps[cur];
     if (!confirm(a.pkg ? "تخفي " + a.name + " من الواجهة؟ (التطبيق ما ينحذف من التلفاز)" : "تحذف " + a.name + "؟")) return;
-    if (a.pkg) { hidden.push(a.pkg); saveHidden(); }
+    if (a.pkg) { hidden.push(a.pkg); put(HKEY, hidden); }
     apps.splice(cur, 1); cur = Math.min(cur, apps.length - 1); save(); closeEditor();
   };
-  function move(d) { var j = cur + d; if (j < 0 || j >= apps.length) return; var t = apps[cur]; apps[cur] = apps[j]; apps[j] = t; cur = j; save(); toast("انتقل"); }
-  $("mvL").onclick = function () { move(1); };   /* RTL: left = later in the list */
+  /* move within the same section (favourites or all apps) */
+  function move(d) {
+    var f = !!apps[cur].fav, j = cur + d;
+    while (j >= 0 && j < apps.length && !!apps[j].fav !== f) j += d;
+    if (j < 0 || j >= apps.length) return;
+    var t = apps[cur]; apps[cur] = apps[j]; apps[j] = t; cur = j; save(); toast("انتقل");
+  }
   $("mvR").onclick = function () { move(-1); };
+  $("mvL").onclick = function () { move(1); };
 
+  function readImage(input, W, H, q, cb) {
+    var f = input.files && input.files[0]; input.value = ""; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      loadImg(rd.result, function (im) {
+        if (!im) { toast("ما كدرت أقرا الصورة"); return; }
+        var c = document.createElement("canvas"); c.width = W; c.height = H;
+        var r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+        c.getContext("2d").drawImage(im, (W - w) / 2, (H - h) / 2, w, h); cb(c.toDataURL("image/jpeg", q));
+      });
+    };
+    rd.readAsDataURL(f);
+  }
+
+  /* ---------- appearance ---------- */
+  function applyAccent() { document.documentElement.style.setProperty("--accent", theme.accent || "#ffb400"); }
+  function drawTheme() {
+    var w = $("walls"); w.innerHTML = "";
+    WALLS.forEach(function (x, xi) {
+      var b = document.createElement("button"); b.className = "wall" + (theme.wall === x.id ? " sel" : ""); b.setAttribute("data-nav", "");
+      b.textContent = x.name;
+      b.style.background = x.css || (x.id === "custom" && theme.custom ? "url(" + theme.custom + ") center/cover"
+                                    : x.id === "auto" ? "linear-gradient(135deg,#e62117,#14307a 50%,#1fb86a)" : "#222");
+      b.onclick = function () {
+        if (x.id === "custom" && !theme.custom) { $("wallFile").click(); return; }
+        theme.wall = x.id; put(TKEY, theme); lastBg = ""; bgFor(null); drawTheme(); focusIn($("walls").children[xi]);
+      };
+      w.appendChild(b);
+    });
+    var a = $("accents"); a.innerHTML = "";
+    ACCENTS.forEach(function (c, ci) {
+      var s = document.createElement("button"); s.className = "sw" + (theme.accent === c ? " sel" : ""); s.style.background = c; s.setAttribute("data-nav", "");
+      s.onclick = function () { theme.accent = c; put(TKEY, theme); applyAccent(); drawTheme(); focusIn($("accents").children[ci]); };
+      a.appendChild(s);
+    });
+  }
+  $("themeBtn").onclick = function () { drawTheme(); $("ovT").classList.add("show"); focusIn($("walls").querySelector(".sel") || $("walls").children[0]); };
+  $("themeDone").onclick = closeTheme;
+  function closeTheme() { $("ovT").classList.remove("show"); lastBg = ""; bgFor(theme.wall === "auto" ? apps[0] : null); focusIn($("themeBtn")); }
+  $("wallPick").onclick = function () { $("wallFile").click(); };
+  $("wallFile").onchange = function () {
+    readImage(this, 1280, 720, .8, function (url) {
+      theme.custom = url; theme.wall = "custom";
+      if (!put(TKEY, theme)) { theme.custom = ""; theme.wall = "auto"; }
+      lastBg = ""; bgFor(null); drawTheme();
+    });
+  };
+
+  /* ---------- top bar ---------- */
   $("editBtn").onclick = function () {
     editing = !editing; this.classList.toggle("on", editing); this.textContent = editing ? "✓ انتهيت" : "✎ تخصيص";
-    $("resetBtn").style.display = editing ? "" : "none"; renderApps(); $("editBtn").focus();
-    toast(editing ? "اختار أي تطبيق حتى تعدّله" : "انحفظت التغييرات");
+    $("resetBtn").style.display = editing ? "" : "none"; render(); focusIn($("editBtn"));
+    toast(editing ? "اختار أي تطبيق حتى تعدّله" : "انحفظت التغييرات ✓");
   };
   $("resetBtn").onclick = function () {
     if (!confirm("ترجع كل التطبيقات للشكل الافتراضي؟")) return;
-    apps = NATIVE ? [] : clone(DEFAULT); hidden = []; saveHidden(); SYSICON = {}; sync(); save(); renderApps(); toast("رجع الافتراضي");
+    apps = NATIVE ? [] : clone(DEFAULT); hidden = []; put(HKEY, hidden); put(MKEY, false); ICON = {}; sync(); save(); render(); toast("رجع الافتراضي");
   };
+  $("setBtn").onclick = function () { window.Android.openSettings(); };
 
-  var tt; function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("show"); }, 1800); }
+  var tt; function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("show"); }, 1900); }
 
-  /* remote / arrow-key navigation for TV browsers */
-  var ARROWS = ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"];
-  function items(row) {
-    return Array.prototype.slice.call(document.querySelectorAll('[data-nav="' + row + '"]'))
-      .filter(function (e) { return e.offsetParent !== null; });
+  /* ---------- spatial navigation for the remote ---------- */
+  function scope() { return document.querySelector(".ov.show") || $("stage"); }
+  function focusables() {
+    var all = scope().querySelectorAll("[data-nav]"), out = [];
+    for (var i = 0; i < all.length; i++) { var e = all[i]; if (e.offsetParent !== null && !e.closest(".ov:not(.show)")) out.push(e); }
+    return out;
   }
-  function focusIn(el) { if (!el) return; el.focus({ preventScroll:true }); if (el.scrollIntoView) el.scrollIntoView({ block:"nearest", inline:"nearest" }); }
+  function focusIn(el) {
+    if (!el) return; el.focus({ preventScroll:true });
+    var go = function () { if (el.scrollIntoView) el.scrollIntoView({ block:"nearest", inline:"nearest", behavior:"smooth" }); };
+    go(); setTimeout(go, 420);            /* again after the layout slides */
+  }
+  function step(dir) {
+    var a = document.activeElement, list = focusables();
+    if (list.indexOf(a) < 0) { focusIn(list[0]); return; }
+    var r = a.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, best = null, bs = 1e9;
+    list.forEach(function (e) {
+      if (e === a) return;
+      var q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, dx = x - cx, dy = y - cy, p, s;
+      if (dir === "L") { if (dx > -4) return; p = -dx; s = Math.abs(dy); }
+      if (dir === "R") { if (dx < 4) return; p = dx; s = Math.abs(dy); }
+      if (dir === "U") { if (dy > -4) return; p = -dy; s = Math.abs(dx); }
+      if (dir === "D") { if (dy < 4) return; p = dy; s = Math.abs(dx); }
+      var horiz = dir === "L" || dir === "R";
+      var score = p + s * (horiz ? (Math.abs(dy) > r.height * .6 ? 8 : 2) : .9);
+      if (score < bs) { bs = score; best = e; }
+    });
+    if (best) focusIn(best);
+  }
+  var DIRS = { ArrowLeft:"L", ArrowRight:"R", ArrowUp:"U", ArrowDown:"D" };
   document.addEventListener("keydown", function (e) {
     var k = e.key, a = document.activeElement;
-    if ($("ov").classList.contains("show")) {
-      if (k === "Escape" || k === "GoBack" || (k === "Backspace" && a.tagName !== "INPUT")) { e.preventDefault(); closeEditor(); return; }
-      if (a.tagName === "INPUT" && (k === "ArrowLeft" || k === "ArrowRight")) return; /* move the text cursor */
-      if (ARROWS.indexOf(k) < 0) return;
-      e.preventDefault();
-      var d = items("d"), i = d.indexOf(a);
-      i = (k === "ArrowDown" || k === "ArrowLeft") ? Math.min(i + 1, d.length - 1) : Math.max(i - 1, 0);
-      focusIn(d[i]); return;
+    if (k === "Escape" || k === "GoBack" || (k === "Backspace" && (!a || a.tagName !== "INPUT"))) {
+      if (window.tvBack()) e.preventDefault(); return;
     }
-    if (ARROWS.indexOf(k) < 0) return;
-    e.preventDefault();
-    var row = +((a && a.getAttribute("data-nav")) || 1), list = items(row), idx = Math.max(0, list.indexOf(a));
-    if (k === "ArrowLeft" || k === "ArrowRight") {      /* RTL: left = next */
-      idx = k === "ArrowLeft" ? Math.min(idx + 1, list.length - 1) : Math.max(idx - 1, 0);
-      focusIn(list[idx]);
-    } else {
-      var nr = Math.max(0, Math.min(2, row + (k === "ArrowDown" ? 1 : -1))), nl = items(nr);
-      if (nl.length) focusIn(nl[Math.min(idx, nl.length - 1)]);
-    }
+    if (!DIRS[k]) return;
+    if (a && a.tagName === "INPUT" && (k === "ArrowLeft" || k === "ArrowRight")) return;  /* move the text cursor */
+    e.preventDefault(); step(DIRS[k]);
   });
 
-  function tick() { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }); }
-  /* hooks the Android app calls on Back and when the launcher comes back to front */
+  /* hooks the Android app calls on Back and when the launcher comes back to the front */
   window.tvBack = function () {
+    if ($("ovT").classList.contains("show")) { closeTheme(); return true; }
     if ($("ov").classList.contains("show")) { closeEditor(); return true; }
     if (editing) { $("editBtn").click(); return true; }
+    if ($("stage").classList.contains("deep")) { $("stage").classList.remove("deep"); focusIn(firstTile()); return true; }
     return false;
   };
   window.tvResume = function () {
-    if ($("ov").classList.contains("show")) return;
-    var f = document.activeElement, idx = Array.prototype.indexOf.call($("apps").children, f);
-    sync(); renderApps();
-    if (idx >= 0) focusIn($("apps").children[Math.min(idx, $("apps").children.length - 1)]);
+    if (document.querySelector(".ov.show")) return;
+    var a = document.activeElement, i = a && a.getAttribute("data-i");
+    var key = i != null && apps[+i] ? (apps[+i].pkg || apps[+i].name) : null;
+    sync(); render();
+    var j = -1; if (key) apps.forEach(function (x, n) { if ((x.pkg || x.name) === key) j = n; });
+    focusIn(j >= 0 ? tileFor(j) : firstTile());
   };
-  $("setBtn").onclick = function () { window.Android.openSettings(); };
-  if (NATIVE) {
-    $("stage").classList.add("native"); $("setBtn").style.display = ""; $("mediaLabel").style.display = $("media").style.display = "none";
-    $("hp").textContent = "تطبيقات تلفازك كلها هنا. اضغط \"تخصيص\" حتى تغيّر رموزها.";
-    sync();
+
+  /* ---------- clock ---------- */
+  function tick() {
+    var d = new Date();
+    $("clock").textContent = d.toLocaleTimeString("ar-IQ", { hour:"numeric", minute:"2-digit" });
+    $("date").textContent = d.toLocaleDateString("ar-IQ", { weekday:"long", day:"numeric", month:"long" });
   }
-  renderApps(); if (!NATIVE) renderMedia(); tick(); setInterval(tick, 10000);
-  focusIn($("apps").children[0]);
+
+  /* ---------- start ---------- */
+  applyAccent();
+  if (NATIVE) { $("setBtn").style.display = ""; sync(); }
+  else if (!get(MKEY, false)) put(MKEY, true);
+  render(); tick(); setInterval(tick, 15000);
+  hero(greeting(), "HaidarTV", "تنقّل بالأسهم واضغط OK للفتح.");
+  focusIn(firstTile());
 })();
 </script>
 </body>
