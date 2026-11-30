@@ -460,6 +460,7 @@
     $("delBtn").textContent = draft.pkg ? "إخفاء" : "حذف";
     $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
     favLabel(); lockLabel(); swatches(); preview();
+    ["fName", "fIcon", "fLink"].forEach(function (id) { $(id).setAttribute("readonly", ""); });
     lastInput = $("fName"); $("ov").classList.add("show"); focusIn($("fName"));
   }
   function lockLabel() { var on = !!draft.locked && pinSet(); $("lockBtn").textContent = on ? "🔒 مقفول بالرمز" : "🔓 قفل بالرمز"; $("lockBtn").classList.toggle("on", on); }
@@ -481,7 +482,11 @@
   ["fName", "fIcon", "fLink"].forEach(function (id) {
     var el = $(id);
     el.addEventListener("focus", function () { lastInput = el; });
-    el.addEventListener("blur", function () { el.setAttribute("readonly", ""); });
+    /* The TV keyboard is its own window: when it opens, the page loses window focus and the field gets a
+       blur event while it is still the active element. Lock it only when focus really moved elsewhere. */
+    el.addEventListener("blur", function () {
+      setTimeout(function () { if (document.activeElement !== el) el.setAttribute("readonly", ""); }, 0);
+    });
   });
   $("kbBtn").onclick = function () {
     var el = lastInput && lastInput.offsetParent !== null ? lastInput : $("fName");
