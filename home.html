@@ -40,14 +40,13 @@
   /* rows */
   .rows { position:absolute; bottom:1.6em; inset-inline-start:4em; inset-inline-end:0; z-index:2; }
   .label { font-size:1.15em; color:var(--mute); font-weight:600; margin-bottom:.5em; }
-  .row { display:flex; gap:1.4em; padding:.7em .8em 1em; margin-inline-start:-.8em; overflow:hidden; scroll-behavior:smooth; }
+  .row { display:flex; gap:1.4em; padding:.7em .4em 1em; margin-inline-start:-.4em; overflow:hidden; scroll-behavior:smooth; }
 
   .app { flex:0 0 auto; width:7.6em; display:flex; flex-direction:column; align-items:center; gap:.55em;
          cursor:pointer; outline:none; border:0; background:none; }
   .ic { position:relative; width:7.6em; height:4.6em; border-radius:1em; display:grid; place-items:center; overflow:hidden;
         font-size:1em; font-weight:800; box-shadow:0 .4em 1em #0006; transition:transform .15s, box-shadow .15s; }
-  .ic img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-  .ic img.sys { object-fit:contain; padding:.6em; }
+  .ic img { width:100%; height:100%; object-fit:cover; }
   .ic .em { font-size:2.4em; line-height:1; }
   .ic .tx { font-size:1.5em; }
   .app span { font-size:.95em; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
@@ -66,10 +65,6 @@
   .media .bar div { height:100%; background:var(--accent); }
   .media:focus, .media:hover { transform:scale(1.08); box-shadow:0 0 0 .2em #fff, 0 1em 2em #000a; }
 
-  /* app mode: no "continue watching" row, so the apps get the room */
-  .native .rows { bottom:3.5em; }
-  .native .app { width:10.5em; } .native .ic { width:10.5em; height:5.9em; }
-  .native .hero { top:9em; } .native .hero h2 { font-size:3.6em; }
   .hint { position:absolute; bottom:.6em; inset-inline-end:4em; color:#ffffff40; font-size:.85em; z-index:2; }
 
   /* editor */
@@ -105,7 +100,6 @@
   <div class="top">
     <div class="brand">Haidar<b>TV</b></div>
     <div class="sp"></div>
-    <button class="chip" data-nav="0" id="setBtn" style="display:none">⚙ الإعدادات</button>
     <button class="chip" data-nav="0" id="editBtn">✎ تخصيص</button>
     <button class="chip" data-nav="0" id="resetBtn" style="display:none">↺ الافتراضي</button>
     <div class="clock" id="clock"></div>
@@ -120,7 +114,7 @@
   <div class="rows">
     <div class="label">تطبيقاتك</div>
     <div class="row" id="apps"></div>
-    <div class="label" id="mediaLabel">كمل المشاهدة</div>
+    <div class="label">كمل المشاهدة</div>
     <div class="row" id="media"></div>
   </div>
   <div class="hint">الأسهم للتنقل · OK للفتح</div>
@@ -131,8 +125,8 @@
       <h3 id="dlgT">تعديل التطبيق</h3>
       <div class="prev"><div class="ic" id="pv"></div></div>
       <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav="d"></label>
-      <label class="fld"><small id="iconHint">الرمز: رابط صورة، أو إيموجي، أو حروف</small><input type="text" id="fIcon" data-nav="d" placeholder="https://... أو 🎬"></label>
-      <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav="d" placeholder="https://www.youtube.com"></label>
+      <label class="fld"><small>الرمز: رابط صورة، أو إيموجي، أو حروف</small><input type="text" id="fIcon" data-nav="d" placeholder="https://... أو 🎬"></label>
+      <label class="fld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav="d" placeholder="https://www.youtube.com"></label>
       <div class="fld"><small>لون الخلفية</small><div class="colors" id="colors"></div></div>
       <input type="file" accept="image/*" class="file" id="file">
       <div class="btns">
@@ -152,10 +146,7 @@
 
 <script>
 (function () {
-  /* Inside the Android TV app, window.Android lists and launches the TV's real apps. */
-  var NATIVE = !!(window.Android && typeof window.Android.getApps === "function");
-  var KEY = NATIVE ? "haidartv.native.v1" : "haidartv.apps.v1", HKEY = KEY + ".hidden";
-  var SYS = {}, SYSICON = {};
+  var KEY = "haidartv.apps.v1";
   var COLORS = ["#e62117","#101010","#1fb86a","#14307a","#1d1d1f","#0a8f8f","#1db954","#8e44ad","#f39c12","#2980b9","#ffffff"];
   var DEFAULT = [
     { name:"YouTube",  icon:"▶",  color:"#e62117", link:"https://www.youtube.com" },
@@ -176,28 +167,10 @@
 
   /* storage is wrapped so the page still works if the browser blocks it */
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) return s; } catch (e) {} return NATIVE ? [] : clone(DEFAULT); }
-  function loadHidden() { try { var h = JSON.parse(localStorage.getItem(HKEY)); if (Array.isArray(h)) return h; } catch (e) {} return []; }
-  function saveHidden() { try { localStorage.setItem(HKEY, JSON.stringify(hidden)); } catch (e) {} }
-  /* keep the list in step with what is installed: drop removed apps, append new ones */
-  function sync() {
-    if (!NATIVE) return;
-    var list = []; try { list = JSON.parse(window.Android.getApps()); } catch (e) {}
-    SYS = {}; list.forEach(function (x) { SYS[x.pkg] = x; });
-    var have = {};
-    apps = apps.filter(function (a) { if (!a.pkg) return true; have[a.pkg] = 1; return !!SYS[a.pkg]; });
-    list.forEach(function (x) {
-      if (!have[x.pkg] && hidden.indexOf(x.pkg) < 0) apps.push({ name:x.name, icon:"", color:"#1d1d1f", link:"", pkg:x.pkg });
-    });
-    save();
-  }
-  function sysIcon(pkg) {
-    if (!(pkg in SYSICON)) { try { SYSICON[pkg] = window.Android.getIcon(pkg) || ""; } catch (e) { SYSICON[pkg] = ""; } }
-    return SYSICON[pkg];
-  }
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) return s; } catch (e) {} return clone(DEFAULT); }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(apps)); return true; } catch (e) { toast("ما انحفظ: الذاكرة ممتلئة أو محجوبة"); return false; } }
 
-  var apps = load(), hidden = loadHidden(), editing = false, cur = -1, draft = null;
+  var apps = load(), editing = false, cur = -1, draft = null;
   function $(id) { return document.getElementById(id); }
 
   function isImg(s) { return /^(https?:|data:image\/)/.test(s || ""); }
@@ -206,11 +179,6 @@
   function paintIcon(el, a) {
     el.innerHTML = ""; el.style.background = a.color || "#222"; el.style.color = isLight(a.color) ? "#000" : "#fff";
     var v = (a.icon || "").trim();
-    if (!v && a.pkg && sysIcon(a.pkg)) {          /* the app's own TV banner or icon */
-      var si = new Image(); si.alt = ""; si.src = sysIcon(a.pkg);
-      if (!(SYS[a.pkg] && SYS[a.pkg].banner)) si.className = "sys";
-      el.appendChild(si); return;
-    }
     if (isImg(v)) {
       var im = new Image(); im.alt = ""; im.src = v;
       im.onerror = function () { el.innerHTML = ""; addText(el, a.name); };
@@ -235,7 +203,7 @@
       b.onfocus = function () {
         hero(editing ? "وضع التخصيص" : "تطبيق", a.name,
              editing ? "اضغط OK حتى تغيّر الاسم أو الرمز أو اللون."
-                     : (a.link || a.pkg ? "اضغط OK لفتح " + a.name : "ما محدد له رابط، فعّل التخصيص وأضف رابط."), a.color);
+                     : (a.link ? "اضغط OK لفتح " + a.name : "ما محدد له رابط، فعّل التخصيص وأضف رابط."), a.color);
       };
       b.onclick = function () { editing ? openEditor(i) : openApp(a); };
       box.appendChild(b);
@@ -266,11 +234,7 @@
     var c = /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#3a1c6b";
     $("bg").style.background = "radial-gradient(110% 100% at 85% 0%," + c + "aa, transparent 65%), #07090f";
   }
-  function openApp(a) {
-    if (a.pkg && NATIVE) { window.Android.launch(a.pkg); return; }
-    if (!a.link) { toast("ما محدد رابط لهذا التطبيق"); return; }
-    if (NATIVE) window.Android.openUrl(a.link); else window.location.href = a.link;
-  }
+  function openApp(a) { if (a.link) window.location.href = a.link; else toast("ما محدد رابط لهذا التطبيق"); }
 
   /* editor */
   function openEditor(i) {
@@ -281,10 +245,6 @@
     $("fIcon").value = (draft.icon || "").indexOf("data:") === 0 ? "(صورة من الجهاز)" : (draft.icon || "");
     $("fLink").value = draft.link || "";
     $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
-    $("delBtn").textContent = draft.pkg ? "إخفاء" : "حذف";
-    $("linkFld").style.display = draft.pkg ? "none" : "";
-    $("iconHint").textContent = draft.pkg ? "الرمز: اتركه فارغ للرمز الأصلي، أو رابط صورة، أو إيموجي"
-                                          : "الرمز: رابط صورة، أو إيموجي، أو حروف";
     drawSwatches(); preview();
     $("ov").classList.add("show"); $("fName").focus();
   }
@@ -332,9 +292,7 @@
   };
   $("cancelBtn").onclick = closeEditor;
   $("delBtn").onclick = function () {
-    var a = apps[cur];
-    if (!confirm(a.pkg ? "تخفي " + a.name + " من الواجهة؟ (التطبيق ما ينحذف من التلفاز)" : "تحذف " + a.name + "؟")) return;
-    if (a.pkg) { hidden.push(a.pkg); saveHidden(); }
+    if (!confirm("تحذف " + apps[cur].name + "؟")) return;
     apps.splice(cur, 1); cur = Math.min(cur, apps.length - 1); save(); closeEditor();
   };
   function move(d) { var j = cur + d; if (j < 0 || j >= apps.length) return; var t = apps[cur]; apps[cur] = apps[j]; apps[j] = t; cur = j; save(); toast("انتقل"); }
@@ -348,7 +306,7 @@
   };
   $("resetBtn").onclick = function () {
     if (!confirm("ترجع كل التطبيقات للشكل الافتراضي؟")) return;
-    apps = NATIVE ? [] : clone(DEFAULT); hidden = []; saveHidden(); SYSICON = {}; sync(); save(); renderApps(); toast("رجع الافتراضي");
+    apps = clone(DEFAULT); save(); renderApps(); toast("رجع الافتراضي");
   };
 
   var tt; function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("show"); }, 1800); }
@@ -384,25 +342,7 @@
   });
 
   function tick() { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }); }
-  /* hooks the Android app calls on Back and when the launcher comes back to front */
-  window.tvBack = function () {
-    if ($("ov").classList.contains("show")) { closeEditor(); return true; }
-    if (editing) { $("editBtn").click(); return true; }
-    return false;
-  };
-  window.tvResume = function () {
-    if ($("ov").classList.contains("show")) return;
-    var f = document.activeElement, idx = Array.prototype.indexOf.call($("apps").children, f);
-    sync(); renderApps();
-    if (idx >= 0) focusIn($("apps").children[Math.min(idx, $("apps").children.length - 1)]);
-  };
-  $("setBtn").onclick = function () { window.Android.openSettings(); };
-  if (NATIVE) {
-    $("stage").classList.add("native"); $("setBtn").style.display = ""; $("mediaLabel").style.display = $("media").style.display = "none";
-    $("hp").textContent = "تطبيقات تلفازك كلها هنا. اضغط \"تخصيص\" حتى تغيّر رموزها.";
-    sync();
-  }
-  renderApps(); if (!NATIVE) renderMedia(); tick(); setInterval(tick, 10000);
+  renderApps(); renderMedia(); tick(); setInterval(tick, 10000);
   focusIn($("apps").children[0]);
 })();
 </script>
