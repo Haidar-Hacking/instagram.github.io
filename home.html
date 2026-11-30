@@ -3,121 +3,348 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TV Home</title>
+<title>Haidar TV Home</title>
 <style>
-  :root { --bg:#0a0d16; --card:#171b2a; --accent:#ffb400; --text:#f4f6fb; --mute:#9aa3b8; }
-  * { box-sizing:border-box; margin:0; }
+  :root { --bg:#07090f; --panel:#141826; --line:#ffffff1a; --accent:#ffb400; --text:#f4f6fb; --mute:#9aa3b8; }
+  * { box-sizing:border-box; margin:0; padding:0; }
   html,body { height:100%; background:#000; }
   body { display:flex; align-items:center; justify-content:center; overflow:hidden;
          font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; color:var(--text); }
-  /* 16:9 stage that scales to any screen */
-  .stage { width:min(100vw, 177.78vh); aspect-ratio:16/9; position:relative; overflow:hidden;
-           font-size:min(1.25vw, 2.222vh); background:var(--bg); }
-  .bgglow { position:absolute; inset:0; transition:background .5s;
-            background:radial-gradient(120% 90% at 20% 0%, var(--glow,#3a1c6b), transparent 60%), var(--bg); }
-  .top { position:absolute; top:2.5em; inset-inline:4em; display:flex; align-items:center; gap:2em; z-index:2; }
-  .top .brand { font-weight:800; font-size:1.8em; letter-spacing:.04em; }
-  .top .brand b { color:var(--accent); }
-  .pill { padding:.6em 1.4em; border-radius:99px; background:#ffffff14; font-size:1.2em; color:var(--mute); }
+  button, input { font:inherit; color:inherit; }
+
+  /* 16:9 stage that scales to any screen; 1em ≈ 16px at 1280×720 */
+  .stage { width:min(100vw,177.78vh); aspect-ratio:16/9; position:relative; overflow:hidden;
+           font-size:min(1.25vw,2.222vh); background:var(--bg); }
+  .bg { position:absolute; inset:0; transition:background .6s; }
+  .bg::after { content:""; position:absolute; inset:0;
+               background:linear-gradient(to top, var(--bg) 38%, #07090fcc 60%, transparent 100%),
+                          linear-gradient(to left, transparent 30%, #07090f99 100%); }
+
+  /* top bar */
+  .top { position:absolute; top:2em; inset-inline:4em; display:flex; align-items:center; gap:1.2em; z-index:3; }
+  .brand { font-weight:800; font-size:1.7em; letter-spacing:.03em; }
+  .brand b { color:var(--accent); }
   .sp { flex:1; }
-  .clock { font-size:1.6em; font-variant-numeric:tabular-nums; }
-  .avatar { width:2.6em; height:2.6em; border-radius:50%; background:linear-gradient(135deg,var(--accent),#ff5c5c);
-            display:grid; place-items:center; font-weight:800; color:#000; }
+  .chip { border:0; background:#ffffff14; border-radius:99px; padding:.55em 1.2em; font-size:1.1em; cursor:pointer;
+          transition:transform .15s, background .15s; outline:none; color:var(--mute); }
+  .chip:focus, .chip:hover { background:#fff; color:#000; transform:scale(1.06); }
+  .chip.on { background:var(--accent); color:#000; }
+  .clock { font-size:1.6em; font-variant-numeric:tabular-nums; margin-inline-start:.4em; }
 
-  .hero { position:absolute; top:6.5em; inset-inline:4em; height:21em; z-index:1; max-width:48%; }
-  .hero small { color:var(--accent); font-size:1.1em; font-weight:700; }
-  .hero h2 { font-size:3em; line-height:1.15; margin:.25em 0 .3em; }
-  .hero p { color:var(--mute); font-size:1.3em; line-height:1.6; }
-  .hero .cta { display:inline-block; margin-top:.5em; background:var(--accent); color:#000; font-weight:800;
-               font-size:1.3em; padding:.6em 1.8em; border-radius:99px; }
+  /* hero */
+  .hero { position:absolute; top:7em; inset-inline-start:4em; width:44%; z-index:2; }
+  .hero small { color:var(--accent); font-size:1.05em; font-weight:700; letter-spacing:.02em; }
+  .hero h2 { font-size:3em; line-height:1.15; margin:.2em 0 .25em; }
+  .hero p { color:#c9cfdc; font-size:1.2em; line-height:1.6; min-height:3.2em; }
 
-  .rows { position:absolute; bottom:2em; inset-inline-start:4em; inset-inline-end:0; z-index:2; }
-  .label { font-size:1.3em; color:var(--mute); margin:0 0 .7em; font-weight:600; }
-  .row { display:flex; gap:1.2em; margin-bottom:1.2em; padding:.5em 0; }
-  .tile { flex:0 0 auto; border-radius:1em; display:grid; place-items:center; text-align:center;
-          font-weight:800; transition:transform .15s, box-shadow .15s; cursor:pointer; outline:none; }
-  .apps .tile { width:6.6em; height:3.3em; font-size:1.5em; }
-  .media .tile { width:11.5em; height:5.8em; font-size:1.2em; padding:.8em; background-size:cover; align-content:end; justify-items:start; }
-  .tile:focus, .tile.on { transform:scale(1.12); box-shadow:0 0 0 .22em #fff, 0 1em 2.5em #000a; z-index:3; position:relative; }
-  .hint { position:absolute; bottom:.8em; inset-inline-start:4em; color:#ffffff55; font-size:.9em; z-index:2; }
+  /* rows */
+  .rows { position:absolute; bottom:1.6em; inset-inline-start:4em; inset-inline-end:0; z-index:2; }
+  .label { font-size:1.15em; color:var(--mute); font-weight:600; margin-bottom:.5em; }
+  .row { display:flex; gap:1.4em; padding:.7em .4em 1em; margin-inline-start:-.4em; overflow:hidden; scroll-behavior:smooth; }
+
+  .app { flex:0 0 auto; width:7.6em; display:flex; flex-direction:column; align-items:center; gap:.55em;
+         cursor:pointer; outline:none; border:0; background:none; }
+  .ic { position:relative; width:7.6em; height:4.6em; border-radius:1em; display:grid; place-items:center; overflow:hidden;
+        font-size:1em; font-weight:800; box-shadow:0 .4em 1em #0006; transition:transform .15s, box-shadow .15s; }
+  .ic img { width:100%; height:100%; object-fit:cover; }
+  .ic .em { font-size:2.4em; line-height:1; }
+  .ic .tx { font-size:1.5em; }
+  .app span { font-size:.95em; color:var(--mute); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+              transition:color .15s; }
+  .app:focus .ic, .app:hover .ic { transform:scale(1.12); box-shadow:0 0 0 .2em #fff, 0 1em 2em #000a; }
+  .app:focus span { color:#fff; }
+  .app.add .ic { background:transparent; border:.15em dashed #ffffff55; color:#ffffff99; font-size:1.8em; box-shadow:none; }
+  .editing .app:not(.add) .ic::after { content:"✎"; position:absolute; top:.3em; left:.4em; font-size:.9em; color:#fff;
+          background:#000a; border-radius:99px; width:1.6em; height:1.6em; display:grid; place-items:center; }
+
+  .media { flex:0 0 auto; width:13em; height:7em; border-radius:1em; padding:.9em; display:flex; flex-direction:column;
+           justify-content:flex-end; cursor:pointer; outline:none; border:0; text-align:start; position:relative; overflow:hidden;
+           box-shadow:0 .4em 1em #0006; transition:transform .15s, box-shadow .15s; }
+  .media b { font-size:1.15em; } .media i { font-style:normal; font-size:.85em; opacity:.8; }
+  .media .bar { position:absolute; bottom:0; inset-inline:0; height:.3em; background:#ffffff33; }
+  .media .bar div { height:100%; background:var(--accent); }
+  .media:focus, .media:hover { transform:scale(1.08); box-shadow:0 0 0 .2em #fff, 0 1em 2em #000a; }
+
+  .hint { position:absolute; bottom:.6em; inset-inline-end:4em; color:#ffffff40; font-size:.85em; z-index:2; }
+
+  /* editor */
+  .ov { position:absolute; inset:0; background:#000b; display:none; align-items:center; justify-content:center; z-index:10; }
+  .ov.show { display:flex; }
+  .dlg { width:34em; max-height:96%; overflow:auto; background:var(--panel); border:1px solid var(--line); border-radius:1.4em; padding:1.6em; }
+  .dlg h3 { font-size:1.4em; margin-bottom:.8em; }
+  .prev { display:flex; justify-content:center; margin-bottom:1em; }
+  .prev .ic { width:9em; height:5.4em; }
+  .fld { display:block; margin-bottom:.8em; }
+  .fld small { display:block; color:var(--mute); font-size:.9em; margin-bottom:.3em; }
+  .fld input[type=text], .fld input[type=url] { width:100%; background:#0003; border:1px solid var(--line); border-radius:.6em;
+          padding:.55em .8em; font-size:1em; outline:none; }
+  .fld input:focus { border-color:var(--accent); }
+  .colors { display:flex; gap:.5em; flex-wrap:wrap; }
+  .sw { width:2em; height:2em; border-radius:50%; border:.15em solid transparent; cursor:pointer; outline:none; }
+  .sw.sel, .sw:focus { border-color:#fff; transform:scale(1.15); }
+  .btns { display:flex; gap:.6em; flex-wrap:wrap; margin-top:1em; }
+  .btn { border:0; border-radius:.7em; padding:.6em 1.2em; font-size:1em; cursor:pointer; background:#ffffff14; outline:none; }
+  .btn:focus, .btn:hover { box-shadow:0 0 0 .15em #fff; }
+  .btn.pri { background:var(--accent); color:#000; font-weight:700; }
+  .btn.del { background:#c0392b; }
+  .file { display:none; }
+  .toast { position:absolute; top:5.5em; left:50%; transform:translateX(-50%); background:#fff; color:#000; padding:.5em 1.2em;
+           border-radius:99px; font-size:1em; opacity:0; transition:opacity .3s; z-index:11; pointer-events:none; }
+  .toast.show { opacity:1; }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <div class="bgglow" id="glow"></div>
+  <div class="bg" id="bg"></div>
 
   <div class="top">
     <div class="brand">Haidar<b>TV</b></div>
-    <div class="pill">🔍 ابحث عن فيلم أو مسلسل</div>
     <div class="sp"></div>
+    <button class="chip" data-nav="0" id="editBtn">✎ تخصيص</button>
+    <button class="chip" data-nav="0" id="resetBtn" style="display:none">↺ الافتراضي</button>
     <div class="clock" id="clock"></div>
-    <div class="avatar">H</div>
   </div>
 
   <div class="hero">
     <small id="hk">مقترح لك</small>
-    <h2 id="ht">مسلسل الليلة</h2>
-    <p id="hp">اختار أي عنوان بالأسفل، وراح يتغير هالقسم تلقائياً.</p>
-    <span class="cta">▶ تشغيل</span>
+    <h2 id="ht">أهلاً بيك</h2>
+    <p id="hp">تنقّل بالأسهم، واضغط "تخصيص" حتى تغيّر رموز التطبيقات.</p>
   </div>
 
   <div class="rows">
     <div class="label">تطبيقاتك</div>
-    <div class="row apps" id="apps"></div>
+    <div class="row" id="apps"></div>
     <div class="label">كمل المشاهدة</div>
-    <div class="row media" id="media"></div>
+    <div class="row" id="media"></div>
   </div>
-  <div class="hint">استخدم الأسهم للتنقل</div>
+  <div class="hint">الأسهم للتنقل · OK للفتح</div>
+
+  <!-- app editor -->
+  <div class="ov" id="ov">
+    <div class="dlg" role="dialog" aria-modal="true">
+      <h3 id="dlgT">تعديل التطبيق</h3>
+      <div class="prev"><div class="ic" id="pv"></div></div>
+      <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav="d"></label>
+      <label class="fld"><small>الرمز: رابط صورة، أو إيموجي، أو حروف</small><input type="text" id="fIcon" data-nav="d" placeholder="https://... أو 🎬"></label>
+      <label class="fld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav="d" placeholder="https://www.youtube.com"></label>
+      <div class="fld"><small>لون الخلفية</small><div class="colors" id="colors"></div></div>
+      <input type="file" accept="image/*" class="file" id="file">
+      <div class="btns">
+        <button class="btn" data-nav="d" id="pickBtn">🖼️ صورة من الجهاز</button>
+        <button class="btn" data-nav="d" id="mvR">→ نقل</button>
+        <button class="btn" data-nav="d" id="mvL">نقل ←</button>
+      </div>
+      <div class="btns">
+        <button class="btn pri" data-nav="d" id="saveBtn">حفظ</button>
+        <button class="btn" data-nav="d" id="cancelBtn">إلغاء</button>
+        <button class="btn del" data-nav="d" id="delBtn">حذف</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
 </div>
 
 <script>
-  var apps = [
-    ["YouTube","#e62117","#fff"], ["Netflix","#101010","#e50914"], ["شاهد","#1fb86a","#fff"],
-    ["Disney+","#14307a","#fff"], ["Apple TV","#1d1d1f","#fff"], ["MBC","#0a8f8f","#fff"], ["Spotify","#1db954","#000"]
+(function () {
+  var KEY = "haidartv.apps.v1";
+  var COLORS = ["#e62117","#101010","#1fb86a","#14307a","#1d1d1f","#0a8f8f","#1db954","#8e44ad","#f39c12","#2980b9","#ffffff"];
+  var DEFAULT = [
+    { name:"YouTube",  icon:"▶",  color:"#e62117", link:"https://www.youtube.com" },
+    { name:"Netflix",  icon:"N",  color:"#101010", link:"https://www.netflix.com" },
+    { name:"شاهد",     icon:"ش",  color:"#1fb86a", link:"https://shahid.mbc.net" },
+    { name:"Disney+",  icon:"D+", color:"#14307a", link:"https://www.disneyplus.com" },
+    { name:"Apple TV", icon:"tv", color:"#1d1d1f", link:"https://tv.apple.com" },
+    { name:"Spotify",  icon:"🎵", color:"#1db954", link:"https://open.spotify.com" },
+    { name:"المتصفح",  icon:"🌐", color:"#2980b9", link:"" }
   ];
-  var media = [
-    ["فيلم الأكشن","فيلم · 2024","linear-gradient(160deg,#c0392b,#2b0b0b)","#6b1c1c"],
-    ["دراما رمضان","مسلسل · الحلقة 12","linear-gradient(160deg,#2980b9,#08192b)","#1c3a6b"],
-    ["وثائقي الطبيعة","وثائقي · 45 د","linear-gradient(160deg,#27ae60,#06210f)","#1c6b3a"],
-    ["كرتون الأطفال","أطفال · الموسم 2","linear-gradient(160deg,#f39c12,#2b1a02)","#6b4a1c"],
-    ["مباراة اليوم","رياضة · مباشر","linear-gradient(160deg,#8e44ad,#1a0b2b)","#3a1c6b"]
+  var MEDIA = [
+    ["فيلم الأكشن","فيلم · 2024",.35,"#c0392b","#2b0b0b"],
+    ["دراما رمضان","مسلسل · الحلقة 12",.7,"#2980b9","#08192b"],
+    ["وثائقي الطبيعة","وثائقي · 45 د",.2,"#27ae60","#06210f"],
+    ["كرتون الأطفال","أطفال · الموسم 2",.55,"#f39c12","#2b1a02"],
+    ["مباراة اليوم","رياضة · مباشر",.9,"#8e44ad","#1a0b2b"]
   ];
-  var A = document.getElementById("apps"), M = document.getElementById("media"), tiles = [];
-  apps.forEach(function (a) {
-    var d = document.createElement("div"); d.className = "tile"; d.tabIndex = 0;
-    d.style.background = a[1]; d.style.color = a[2]; d.textContent = a[0];
-    d.onfocus = function () { setHero(a[0], "فتح التطبيق", "اضغط OK لفتح " + a[0], "#3a1c6b"); };
-    A.appendChild(d);
-  });
-  media.forEach(function (m) {
-    var d = document.createElement("div"); d.className = "tile"; d.tabIndex = 0;
-    d.style.backgroundImage = m[2];
-    d.innerHTML = "<div>" + m[0] + "<div style='font-weight:500;font-size:.8em;opacity:.8'>" + m[1] + "</div></div>";
-    d.onfocus = function () { setHero(m[0], m[1], "تابع من وين وقفت.", m[3]); };
-    M.appendChild(d);
-  });
-  function setHero(t, k, p, glow) {
-    document.getElementById("ht").textContent = t;
-    document.getElementById("hk").textContent = k;
-    document.getElementById("hp").textContent = p;
-    document.getElementById("glow").style.setProperty("--glow", glow);
+
+  /* storage is wrapped so the page still works if the browser blocks it */
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) return s; } catch (e) {} return clone(DEFAULT); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(apps)); return true; } catch (e) { toast("ما انحفظ: الذاكرة ممتلئة أو محجوبة"); return false; } }
+
+  var apps = load(), editing = false, cur = -1, draft = null;
+  function $(id) { return document.getElementById(id); }
+
+  function isImg(s) { return /^(https?:|data:image\/)/.test(s || ""); }
+  function isLight(hex) { var n = parseInt((hex || "#000").slice(1), 16); return ((n >> 16) * .299 + (n >> 8 & 255) * .587 + (n & 255) * .114) > 160; }
+  var EMOJI; try { EMOJI = new RegExp("\\p{Extended_Pictographic}", "u"); } catch (e) { EMOJI = /[☀-➿\ud83c-\udbff]/; }
+  function paintIcon(el, a) {
+    el.innerHTML = ""; el.style.background = a.color || "#222"; el.style.color = isLight(a.color) ? "#000" : "#fff";
+    var v = (a.icon || "").trim();
+    if (isImg(v)) {
+      var im = new Image(); im.alt = ""; im.src = v;
+      im.onerror = function () { el.innerHTML = ""; addText(el, a.name); };
+      el.appendChild(im);
+    } else addText(el, v || a.name || "?");
   }
-  /* arrow-key / remote navigation (RTL: right arrow = previous) */
-  var rows = [Array.from(A.children), Array.from(M.children)], r = 0, c = 0;
-  function go() { rows[r][c].focus(); }
+  function addText(el, v) {
+    var s = document.createElement("div"), emoji = EMOJI.test(v);
+    s.className = emoji ? "em" : "tx";
+    s.textContent = emoji ? v : v.slice(0, 3);
+    el.appendChild(s);
+  }
+
+  /* render */
+  function renderApps() {
+    var box = $("apps"); box.innerHTML = "";
+    apps.forEach(function (a, i) {
+      var b = document.createElement("button"); b.className = "app"; b.setAttribute("data-nav", "1");
+      var ic = document.createElement("div"); ic.className = "ic"; paintIcon(ic, a);
+      var sp = document.createElement("span"); sp.textContent = a.name;
+      b.appendChild(ic); b.appendChild(sp);
+      b.onfocus = function () {
+        hero(editing ? "وضع التخصيص" : "تطبيق", a.name,
+             editing ? "اضغط OK حتى تغيّر الاسم أو الرمز أو اللون."
+                     : (a.link ? "اضغط OK لفتح " + a.name : "ما محدد له رابط، فعّل التخصيص وأضف رابط."), a.color);
+      };
+      b.onclick = function () { editing ? openEditor(i) : openApp(a); };
+      box.appendChild(b);
+    });
+    if (editing) {
+      var add = document.createElement("button"); add.className = "app add"; add.setAttribute("data-nav", "1");
+      add.innerHTML = '<div class="ic">+</div><span>إضافة</span>';
+      add.onfocus = function () { hero("وضع التخصيص", "تطبيق جديد", "أضف تطبيق برمزك الخاص.", "#333333"); };
+      add.onclick = function () { openEditor(-1); };
+      box.appendChild(add);
+    }
+    $("stage").classList.toggle("editing", editing);
+  }
+  function renderMedia() {
+    var box = $("media");
+    MEDIA.forEach(function (m) {
+      var b = document.createElement("button"); b.className = "media"; b.setAttribute("data-nav", "2");
+      b.style.background = "linear-gradient(160deg," + m[3] + "," + m[4] + ")";
+      b.innerHTML = "<b></b><i></i><div class='bar'><div></div></div>";
+      b.querySelector("b").textContent = m[0]; b.querySelector("i").textContent = m[1];
+      b.querySelector(".bar div").style.width = (m[2] * 100) + "%";
+      b.onfocus = function () { hero(m[1], m[0], "تابع من وين وقفت · باقي " + Math.round((1 - m[2]) * 100) + "%", m[3]); };
+      box.appendChild(b);
+    });
+  }
+  function hero(k, t, p, color) {
+    $("hk").textContent = k; $("ht").textContent = t; $("hp").textContent = p;
+    var c = /^#[0-9a-f]{6}$/i.test(color || "") ? color : "#3a1c6b";
+    $("bg").style.background = "radial-gradient(110% 100% at 85% 0%," + c + "aa, transparent 65%), #07090f";
+  }
+  function openApp(a) { if (a.link) window.location.href = a.link; else toast("ما محدد رابط لهذا التطبيق"); }
+
+  /* editor */
+  function openEditor(i) {
+    cur = i;
+    draft = i < 0 ? { name:"تطبيق جديد", icon:"", color:COLORS[9], link:"" } : clone(apps[i]);
+    $("dlgT").textContent = i < 0 ? "إضافة تطبيق" : "تعديل التطبيق";
+    $("fName").value = draft.name;
+    $("fIcon").value = (draft.icon || "").indexOf("data:") === 0 ? "(صورة من الجهاز)" : (draft.icon || "");
+    $("fLink").value = draft.link || "";
+    $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
+    drawSwatches(); preview();
+    $("ov").classList.add("show"); $("fName").focus();
+  }
+  function closeEditor() { $("ov").classList.remove("show"); renderApps(); refocusApp(); }
+  function refocusApp() {
+    var list = $("apps").children, n = cur < 0 ? apps.length - 1 : cur;
+    var t = list[Math.max(0, Math.min(n, list.length - 1))]; focusIn(t || $("editBtn"));
+  }
+  function preview() { paintIcon($("pv"), draft); }
+  function drawSwatches() {
+    var box = $("colors"); box.innerHTML = "";
+    COLORS.forEach(function (c, ci) {
+      var s = document.createElement("button"); s.className = "sw" + (c === draft.color ? " sel" : "");
+      s.style.background = c; s.setAttribute("data-nav", "d"); s.setAttribute("aria-label", c);
+      s.onclick = function () { draft.color = c; drawSwatches(); preview(); box.children[ci].focus(); };
+      box.appendChild(s);
+    });
+  }
+  $("fName").oninput = function () { draft.name = this.value; preview(); };
+  $("fIcon").oninput = function () { draft.icon = this.value.trim(); preview(); };
+  $("fLink").oninput = function () { draft.link = this.value.trim(); };
+  $("pickBtn").onclick = function () { $("file").click(); };
+  $("file").onchange = function () {
+    var f = this.files && this.files[0]; this.value = ""; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {            /* shrink to 256×154 so storage stays small */
+        var W = 256, H = 154, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+        var r = Math.max(W / im.width, H / im.height), w = im.width * r, h = im.height * r;
+        cv.getContext("2d").drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+        draft.icon = cv.toDataURL("image/jpeg", .85); $("fIcon").value = "(صورة من الجهاز)"; preview();
+      };
+      im.onerror = function () { toast("ما كدرت أقرا الصورة"); };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+  $("saveBtn").onclick = function () {
+    draft.name = (draft.name || "").trim() || "تطبيق";
+    var before = clone(apps);
+    if (cur < 0) { apps.push(draft); cur = apps.length - 1; } else apps[cur] = draft;
+    if (save()) toast("انحفظ ✓"); else apps = before;
+    closeEditor();
+  };
+  $("cancelBtn").onclick = closeEditor;
+  $("delBtn").onclick = function () {
+    if (!confirm("تحذف " + apps[cur].name + "؟")) return;
+    apps.splice(cur, 1); cur = Math.min(cur, apps.length - 1); save(); closeEditor();
+  };
+  function move(d) { var j = cur + d; if (j < 0 || j >= apps.length) return; var t = apps[cur]; apps[cur] = apps[j]; apps[j] = t; cur = j; save(); toast("انتقل"); }
+  $("mvL").onclick = function () { move(1); };   /* RTL: left = later in the list */
+  $("mvR").onclick = function () { move(-1); };
+
+  $("editBtn").onclick = function () {
+    editing = !editing; this.classList.toggle("on", editing); this.textContent = editing ? "✓ انتهيت" : "✎ تخصيص";
+    $("resetBtn").style.display = editing ? "" : "none"; renderApps(); $("editBtn").focus();
+    toast(editing ? "اختار أي تطبيق حتى تعدّله" : "انحفظت التغييرات");
+  };
+  $("resetBtn").onclick = function () {
+    if (!confirm("ترجع كل التطبيقات للشكل الافتراضي؟")) return;
+    apps = clone(DEFAULT); save(); renderApps(); toast("رجع الافتراضي");
+  };
+
+  var tt; function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("show"); }, 1800); }
+
+  /* remote / arrow-key navigation for TV browsers */
+  var ARROWS = ["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"];
+  function items(row) {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-nav="' + row + '"]'))
+      .filter(function (e) { return e.offsetParent !== null; });
+  }
+  function focusIn(el) { if (!el) return; el.focus({ preventScroll:true }); if (el.scrollIntoView) el.scrollIntoView({ block:"nearest", inline:"nearest" }); }
   document.addEventListener("keydown", function (e) {
-    var k = e.key;
-    if (k === "ArrowLeft") c = Math.min(c + 1, rows[r].length - 1);
-    else if (k === "ArrowRight") c = Math.max(c - 1, 0);
-    else if (k === "ArrowDown") { r = Math.min(r + 1, 1); c = Math.min(c, rows[r].length - 1); }
-    else if (k === "ArrowUp") { r = Math.max(r - 1, 0); c = Math.min(c, rows[r].length - 1); }
-    else return;
-    e.preventDefault(); go();
+    var k = e.key, a = document.activeElement;
+    if ($("ov").classList.contains("show")) {
+      if (k === "Escape" || k === "GoBack" || (k === "Backspace" && a.tagName !== "INPUT")) { e.preventDefault(); closeEditor(); return; }
+      if (a.tagName === "INPUT" && (k === "ArrowLeft" || k === "ArrowRight")) return; /* move the text cursor */
+      if (ARROWS.indexOf(k) < 0) return;
+      e.preventDefault();
+      var d = items("d"), i = d.indexOf(a);
+      i = (k === "ArrowDown" || k === "ArrowLeft") ? Math.min(i + 1, d.length - 1) : Math.max(i - 1, 0);
+      focusIn(d[i]); return;
+    }
+    if (ARROWS.indexOf(k) < 0) return;
+    e.preventDefault();
+    var row = +((a && a.getAttribute("data-nav")) || 1), list = items(row), idx = Math.max(0, list.indexOf(a));
+    if (k === "ArrowLeft" || k === "ArrowRight") {      /* RTL: left = next */
+      idx = k === "ArrowLeft" ? Math.min(idx + 1, list.length - 1) : Math.max(idx - 1, 0);
+      focusIn(list[idx]);
+    } else {
+      var nr = Math.max(0, Math.min(2, row + (k === "ArrowDown" ? 1 : -1))), nl = items(nr);
+      if (nl.length) focusIn(nl[Math.min(idx, nl.length - 1)]);
+    }
   });
-  rows.forEach(function (row, ri) { row.forEach(function (t, ci) { t.addEventListener("click", function () { r = ri; c = ci; go(); }); }); });
-  go();
-  setInterval(tick, 1000); tick();
-  function tick() { document.getElementById("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }); }
+
+  function tick() { $("clock").textContent = new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }); }
+  renderApps(); renderMedia(); tick(); setInterval(tick, 10000);
+  focusIn($("apps").children[0]);
+})();
 </script>
 </body>
 </html>
