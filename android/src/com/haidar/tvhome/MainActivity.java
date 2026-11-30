@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
                 try {
                     PackageManager pm = getPackageManager();
                     Drawable banner = ri.activityInfo.loadBanner(pm);
-                    String url = banner != null ? encode(banner, 320, 180) : encode(ri.loadIcon(pm), 128, 128);
+                    String url = banner != null ? encode(banner, 288, 162) : encode(ri.loadIcon(pm), 96, 96);
                     iconCache.put(pkg, url);
                     return url;
                 } catch (Exception e) {
