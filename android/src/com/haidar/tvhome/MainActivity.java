@@ -18,6 +18,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.Base64;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -293,6 +294,19 @@ public class MainActivity extends Activity {
             if (uri != null && tryStart(new Intent(Intent.ACTION_VIEW, uri))) return;
             if (tryStart(new Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI))) return;
             toast("ما كدرت أفتح هذا المدخل");
+        }
+
+        /** Bring up the on-screen keyboard for the focused field (only when the user asks for it). */
+        @JavascriptInterface
+        public void showKeyboard() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    web.requestFocus();
+                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                    if (imm != null) imm.showSoftInput(web, InputMethodManager.SHOW_FORCED);
+                }
+            });
         }
 
         @JavascriptInterface

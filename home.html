@@ -121,6 +121,7 @@
   .btn.del { background:#c0392b; }
   .btn.on { background:var(--accent); color:#000; }
   .file { display:none; }
+  .btn.kb { width:100%; margin-top:.1em; }
   /* PIN pad */
   .lockb { position:absolute; top:.4em; right:.45em; font-size:.8em; background:#000b; border-radius:99px; padding:.15em .4em; line-height:1; }
   .dlg.pin { width:22em; text-align:center; }
@@ -178,9 +179,10 @@
       <div class="cols">
         <div class="prev"><div class="tile big" style="width:100%"><div class="art" id="pv"></div></div></div>
         <div>
-          <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav></label>
-          <label class="fld"><small id="iconHint">الرمز</small><input type="text" id="fIcon" data-nav placeholder="https://... أو 🎬"></label>
-          <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav placeholder="https://www.youtube.com"></label>
+          <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav inputmode="none"></label>
+          <label class="fld"><small id="iconHint">الرمز</small><input type="text" id="fIcon" data-nav inputmode="none" placeholder="https://... أو 🎬"></label>
+          <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav inputmode="none" placeholder="https://www.youtube.com"></label>
+          <button class="btn kb" data-nav id="kbBtn">⌨ إظهار الكيبورد</button>
         </div>
       </div>
       <div class="fld"><small>لون الخلفية</small><div class="swatches" id="colors"></div></div>
@@ -458,7 +460,7 @@
     $("delBtn").textContent = draft.pkg ? "إخفاء" : "حذف";
     $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
     favLabel(); lockLabel(); swatches(); preview();
-    $("ov").classList.add("show"); focusIn($("fName"));
+    lastInput = $("fName"); $("ov").classList.add("show"); focusIn($("fName"));
   }
   function lockLabel() { var on = !!draft.locked && pinSet(); $("lockBtn").textContent = on ? "🔒 مقفول بالرمز" : "🔓 قفل بالرمز"; $("lockBtn").classList.toggle("on", on); }
   function favLabel() { $("favBtn").textContent = draft.fav ? "⭐ بالمفضلة" : "☆ أضف للمفضلة"; $("favBtn").classList.toggle("on", !!draft.fav); }
@@ -473,6 +475,20 @@
     });
   }
   function closeEditor() { $("ov").classList.remove("show"); render(); focusIn(tileFor(cur) || firstTile()); }
+  /* The on-screen keyboard only comes up from the "show keyboard" button, never just by focusing a field. */
+  var lastInput = null;
+  ["fName", "fIcon", "fLink"].forEach(function (id) {
+    var el = $(id);
+    el.addEventListener("focus", function () { lastInput = el; });
+    el.addEventListener("blur", function () { el.setAttribute("inputmode", "none"); });
+  });
+  $("kbBtn").onclick = function () {
+    var el = lastInput && lastInput.offsetParent !== null ? lastInput : $("fName");
+    el.setAttribute("inputmode", el.type === "url" ? "url" : "text");
+    el.focus();
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+    if (NATIVE && typeof window.Android.showKeyboard === "function") window.Android.showKeyboard();
+  };
   $("fName").oninput = function () { draft.name = this.value; preview(); };
   $("fIcon").oninput = function () { draft.icon = this.value.trim(); preview(); };
   $("fLink").oninput = function () { draft.link = this.value.trim(); };
