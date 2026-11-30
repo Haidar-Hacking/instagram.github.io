@@ -179,9 +179,9 @@
       <div class="cols">
         <div class="prev"><div class="tile big" style="width:100%"><div class="art" id="pv"></div></div></div>
         <div>
-          <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav inputmode="none"></label>
-          <label class="fld"><small id="iconHint">الرمز</small><input type="text" id="fIcon" data-nav inputmode="none" placeholder="https://... أو 🎬"></label>
-          <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav inputmode="none" placeholder="https://www.youtube.com"></label>
+          <label class="fld"><small>الاسم</small><input type="text" id="fName" data-nav readonly></label>
+          <label class="fld"><small id="iconHint">الرمز</small><input type="text" id="fIcon" data-nav readonly placeholder="https://... أو 🎬"></label>
+          <label class="fld" id="linkFld"><small>رابط الفتح (اختياري)</small><input type="url" id="fLink" data-nav readonly placeholder="https://www.youtube.com"></label>
           <button class="btn kb" data-nav id="kbBtn">⌨ إظهار الكيبورد</button>
         </div>
       </div>
@@ -475,17 +475,19 @@
     });
   }
   function closeEditor() { $("ov").classList.remove("show"); render(); focusIn(tileFor(cur) || firstTile()); }
-  /* The on-screen keyboard only comes up from the "show keyboard" button, never just by focusing a field. */
+  /* The on-screen keyboard only comes up from the "show keyboard" button: fields stay read-only
+     (no keyboard on focus) until the button unlocks one, and lock again when you leave it. */
   var lastInput = null;
   ["fName", "fIcon", "fLink"].forEach(function (id) {
     var el = $(id);
     el.addEventListener("focus", function () { lastInput = el; });
-    el.addEventListener("blur", function () { el.setAttribute("inputmode", "none"); });
+    el.addEventListener("blur", function () { el.setAttribute("readonly", ""); });
   });
   $("kbBtn").onclick = function () {
     var el = lastInput && lastInput.offsetParent !== null ? lastInput : $("fName");
-    el.setAttribute("inputmode", el.type === "url" ? "url" : "text");
+    el.removeAttribute("readonly");
     el.focus();
+    el.click();
     try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
     if (NATIVE && typeof window.Android.showKeyboard === "function") window.Android.showKeyboard();
   };

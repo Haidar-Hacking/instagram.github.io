@@ -299,14 +299,17 @@ public class MainActivity extends Activity {
         /** Bring up the on-screen keyboard for the focused field (only when the user asks for it). */
         @JavascriptInterface
         public void showKeyboard() {
-            runOnUiThread(new Runnable() {
+            // give the page a moment to focus the field, then ask twice in case the first is too early
+            final Runnable show = new Runnable() {
                 @Override
                 public void run() {
                     web.requestFocus();
                     InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
                     if (imm != null) imm.showSoftInput(web, InputMethodManager.SHOW_FORCED);
                 }
-            });
+            };
+            web.postDelayed(show, 150);
+            web.postDelayed(show, 450);
         }
 
         @JavascriptInterface
