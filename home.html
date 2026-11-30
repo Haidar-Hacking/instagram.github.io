@@ -559,7 +559,12 @@
   };
 
   /* ---------- top bar ---------- */
-  $("editBtn").onclick = function () { if (editing) toggleEdit(); else guard("🔒 التخصيص", toggleEdit); };
+  /* customise is always behind the PIN: the first time, it asks you to choose one */
+  $("editBtn").onclick = function () {
+    if (editing) toggleEdit();
+    else if (pinSet()) openPin("verify", "🔒 التخصيص", toggleEdit);
+    else openPin("set", "🔑 اختار رمز للتخصيص", toggleEdit);
+  };
   function editChips() {
     $("resetBtn").style.display = $("pinBtn").style.display = editing ? "" : "none";
     $("unpinBtn").style.display = editing && pinSet() ? "" : "none";
@@ -578,7 +583,7 @@
   $("setBtn").onclick = function () { guard("🔒 الإعدادات", function () { window.Android.openSettings(); }); };
   $("pinBtn").onclick = function () { openPin("set", pinSet() ? "🔑 الرمز الجديد" : "🔑 اختار رمز جديد", function () { editChips(); render(); focusIn($("pinBtn")); }); };
   $("unpinBtn").onclick = function () {
-    if (!confirm("تشيل الرمز؟ كل التطبيقات المقفولة راح تنفتح بدون رمز.")) return;
+    if (!confirm("تشيل الرمز؟ كل التطبيقات المقفولة راح تنفتح بدون رمز، والتخصيص راح يطلب رمز جديد المرة الجاية.")) return;
     lock.hash = ""; put(LKEY, lock); apps.forEach(function (a) { delete a.locked; }); save();
     editChips(); render(); focusIn($("editBtn")); toast("انشال الرمز 🔓");
   };
