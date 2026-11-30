@@ -121,6 +121,18 @@
   .btn.del { background:#c0392b; }
   .btn.on { background:var(--accent); color:#000; }
   .file { display:none; }
+  /* PIN pad */
+  .lockb { position:absolute; top:.4em; right:.45em; font-size:.8em; background:#000b; border-radius:99px; padding:.15em .4em; line-height:1; }
+  .dlg.pin { width:22em; text-align:center; }
+  .dlg.pin h3 { justify-content:center; margin-bottom:.4em; }
+  .pmsg { color:var(--mute); min-height:1.5em; font-size:.95em; }
+  .pmsg.bad { color:#ff6b6b; }
+  .dots { display:flex; justify-content:center; gap:1em; margin:.9em 0 1.2em; direction:ltr; }
+  .dot { width:1.05em; height:1.05em; border-radius:50%; border:.15em solid #ffffff88; }
+  .dot.on { background:var(--accent); border-color:var(--accent); }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:.6em; direction:ltr; }
+  .key { height:2.7em; font-size:1.45em; border:0; border-radius:.7em; background:#ffffff17; outline:none; cursor:pointer; }
+  .key:focus, .key:hover { background:#fff; color:#000; }
   .toast { position:absolute; bottom:2.2em; left:50%; transform:translate(-50%,1em); background:#fff; color:#000; padding:.55em 1.3em;
            border-radius:99px; font-size:1em; font-weight:600; opacity:0; transition:opacity .2s; z-index:30; pointer-events:none; }
   .toast.show { opacity:1; transform:translate(-50%,0); }
@@ -138,6 +150,8 @@
     <button class="chip" data-nav id="themeBtn">🎨 المظهر</button>
     <button class="chip" data-nav id="editBtn">✎ تخصيص</button>
     <button class="chip" data-nav id="resetBtn" style="display:none">↺ الافتراضي</button>
+    <button class="chip" data-nav id="pinBtn" style="display:none">🔑 الرمز</button>
+    <button class="chip" data-nav id="unpinBtn" style="display:none">🔓 شيل الرمز</button>
     <div class="clockbox"><div class="clock" id="clock"></div><div class="date" id="date"></div></div>
   </header>
 
@@ -174,6 +188,7 @@
       <div class="btns">
         <button class="btn" data-nav id="pickBtn">🖼️ صورة من الجهاز</button>
         <button class="btn" data-nav id="favBtn">⭐ بالمفضلة</button>
+        <button class="btn" data-nav id="lockBtn">🔒 قفل بالرمز</button>
         <button class="btn" data-nav id="mvR">→ قبل</button>
         <button class="btn" data-nav id="mvL">بعد ←</button>
       </div>
@@ -196,6 +211,15 @@
         <button class="btn" data-nav id="wallPick">🖼️ صورتي كخلفية</button>
         <button class="btn pri" data-nav id="themeDone">تم</button>
       </div>
+    </div>
+  </div>
+  <!-- PIN pad (last, so it sits above the other dialogs) -->
+  <div class="ov" id="ovP">
+    <div class="dlg pin" role="dialog" aria-modal="true">
+      <h3 id="pT">🔒</h3>
+      <div class="pmsg" id="pM"></div>
+      <div class="dots" id="pD"></div>
+      <div class="pad" id="pad"></div>
     </div>
   </div>
   <div class="toast" id="toast"></div>
@@ -325,6 +349,7 @@
       if (!L.cover && !L.color) tone(L.img, function (c) { el.style.background = c; });
     } else text(el, L.text);
     var st = document.createElement("span"); st.className = "star"; st.textContent = a.fav ? "⭐" : "☆"; el.appendChild(st);
+    if (a.locked && pinSet()) { var lk = document.createElement("span"); lk.className = "lockb"; lk.textContent = "🔒"; el.appendChild(lk); }
   }
   function text(el, v) {
     var s = document.createElement("div"), e = EMOJI.test(v);
@@ -411,6 +436,10 @@
   function firstTile() { return document.querySelector(".content .tile") || $("editBtn"); }
 
   function openApp(a) {
+    if (a.locked && pinSet()) { openPin("verify", "🔒 " + a.name, function () { launchApp(a); }); return; }
+    launchApp(a);
+  }
+  function launchApp(a) {
     if (a.pkg && NATIVE) { window.Android.launch(a.pkg); return; }
     if (!a.link) { toast("ما محدد رابط لهذا التطبيق"); return; }
     if (NATIVE) window.Android.openUrl(a.link); else window.location.href = a.link;
@@ -428,9 +457,10 @@
     $("iconHint").textContent = draft.pkg ? "الرمز: اتركه فارغ للشعار الأصلي، أو رابط صورة، أو إيموجي" : "الرمز: رابط صورة، أو إيموجي، أو حروف";
     $("delBtn").textContent = draft.pkg ? "إخفاء" : "حذف";
     $("delBtn").style.display = $("mvL").style.display = $("mvR").style.display = i < 0 ? "none" : "";
-    favLabel(); swatches(); preview();
+    favLabel(); lockLabel(); swatches(); preview();
     $("ov").classList.add("show"); focusIn($("fName"));
   }
+  function lockLabel() { var on = !!draft.locked && pinSet(); $("lockBtn").textContent = on ? "🔒 مقفول بالرمز" : "🔓 قفل بالرمز"; $("lockBtn").classList.toggle("on", on); }
   function favLabel() { $("favBtn").textContent = draft.fav ? "⭐ بالمفضلة" : "☆ أضف للمفضلة"; $("favBtn").classList.toggle("on", !!draft.fav); }
   function preview() { paint($("pv"), draft); }
   function swatches() {
@@ -447,6 +477,10 @@
   $("fIcon").oninput = function () { draft.icon = this.value.trim(); preview(); };
   $("fLink").oninput = function () { draft.link = this.value.trim(); };
   $("favBtn").onclick = function () { draft.fav = !draft.fav; favLabel(); preview(); };
+  $("lockBtn").onclick = function () {
+    if (!pinSet()) { openPin("set", "🔑 اختار رمز جديد", function () { draft.locked = true; lockLabel(); preview(); }); return; }
+    draft.locked = !draft.locked; lockLabel(); preview();
+  };
   $("pickBtn").onclick = function () { $("file").click(); };
   $("file").onchange = function () {
     readImage(this, 384, 216, .85, function (url) { draft.icon = url; $("fIcon").value = "(صورة من الجهاز)"; preview(); });
@@ -511,7 +545,8 @@
       a.appendChild(s);
     });
   }
-  $("themeBtn").onclick = function () { drawTheme(); $("ovT").classList.add("show"); focusIn($("walls").querySelector(".sel") || $("walls").children[0]); };
+  $("themeBtn").onclick = function () { guard("🔒 المظهر", openTheme); };
+  function openTheme() { drawTheme(); $("ovT").classList.add("show"); focusIn($("walls").querySelector(".sel") || $("walls").children[0]); };
   $("themeDone").onclick = closeTheme;
   function closeTheme() { $("ovT").classList.remove("show"); lastBg = ""; bgFor(theme.wall === "auto" ? apps[0] : null); focusIn($("themeBtn")); }
   $("wallPick").onclick = function () { $("wallFile").click(); };
@@ -524,21 +559,83 @@
   };
 
   /* ---------- top bar ---------- */
-  $("editBtn").onclick = function () {
-    editing = !editing; this.classList.toggle("on", editing); this.textContent = editing ? "✓ انتهيت" : "✎ تخصيص";
-    $("resetBtn").style.display = editing ? "" : "none"; render(); focusIn($("editBtn"));
+  $("editBtn").onclick = function () { if (editing) toggleEdit(); else guard("🔒 التخصيص", toggleEdit); };
+  function editChips() {
+    $("resetBtn").style.display = $("pinBtn").style.display = editing ? "" : "none";
+    $("unpinBtn").style.display = editing && pinSet() ? "" : "none";
+    $("pinBtn").textContent = pinSet() ? "🔑 غيّر الرمز" : "🔑 رمز جديد";
+  }
+  function toggleEdit() {
+    var b = $("editBtn");
+    editing = !editing; b.classList.toggle("on", editing); b.textContent = editing ? "✓ انتهيت" : "✎ تخصيص";
+    editChips(); render(); focusIn(b);
     toast(editing ? "اختار أي تطبيق حتى تعدّله" : "انحفظت التغييرات ✓");
   };
   $("resetBtn").onclick = function () {
     if (!confirm("ترجع كل التطبيقات للشكل الافتراضي؟")) return;
     apps = NATIVE ? [] : clone(DEFAULT); hidden = []; put(HKEY, hidden); put(MKEY, false); ICON = {}; sync(); save(); render(); toast("رجع الافتراضي");
   };
-  $("setBtn").onclick = function () { window.Android.openSettings(); };
+  $("setBtn").onclick = function () { guard("🔒 الإعدادات", function () { window.Android.openSettings(); }); };
+  $("pinBtn").onclick = function () { openPin("set", pinSet() ? "🔑 الرمز الجديد" : "🔑 اختار رمز جديد", function () { editChips(); render(); focusIn($("pinBtn")); }); };
+  $("unpinBtn").onclick = function () {
+    if (!confirm("تشيل الرمز؟ كل التطبيقات المقفولة راح تنفتح بدون رمز.")) return;
+    lock.hash = ""; put(LKEY, lock); apps.forEach(function (a) { delete a.locked; }); save();
+    editChips(); render(); focusIn($("editBtn")); toast("انشال الرمز 🔓");
+  };
+
+  /* ---------- PIN ---------- */
+  /* A child lock, not real security: the PIN is kept as a salted hash in the launcher's own storage. */
+  var LKEY = "haidartv.lock.v1", lock = get(LKEY, { hash:"" });
+  if (!lock || typeof lock !== "object") lock = { hash:"" };
+  function pinSet() { return !!lock.hash; }
+  function hashPin(v) { var x = 5381, t = "haidartv:" + v + ":pin"; for (var i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return String(x >>> 0); }
+  function guard(title, fn) { if (pinSet()) openPin("verify", title, fn); else fn(); }
+  var P = { buf:"", mode:"", cb:null, first:"", fails:0, until:0, ret:null };
+  (function () {
+    ["1","2","3","4","5","6","7","8","9","⌫","0","✕"].forEach(function (k) {
+      var b = document.createElement("button"); b.className = "key"; b.setAttribute("data-nav", ""); b.textContent = k;
+      b.onclick = function () { if (k === "⌫") { P.buf = P.buf.slice(0, -1); dots(); } else if (k === "✕") closePin(); else press(k); };
+      $("pad").appendChild(b);
+    });
+  })();
+  function dots() { var h = ""; for (var i = 0; i < 4; i++) h += '<span class="dot' + (i < P.buf.length ? " on" : "") + '"></span>'; $("pD").innerHTML = h; }
+  function pmsg(m, bad) { $("pM").textContent = m; $("pM").classList.toggle("bad", !!bad); }
+  function openPin(mode, title, cb) {
+    P.mode = mode; P.cb = cb; P.buf = ""; P.first = ""; P.ret = document.activeElement;
+    $("pT").textContent = title;
+    pmsg(mode === "set" ? "اختار رمز من 4 أرقام" : "اكتب الرمز");
+    dots(); $("ovP").classList.add("show"); focusIn($("pad").children[4]);
+  }
+  function closePin() {
+    $("ovP").classList.remove("show");
+    var r = P.ret; P.ret = null;
+    if (r && document.body.contains(r) && r.offsetParent !== null) focusIn(r); else focusIn(firstTile());
+  }
+  function press(d) {
+    if (Date.now() < P.until) { pmsg("انتظر " + Math.ceil((P.until - Date.now()) / 1000) + " ثانية", true); return; }
+    if (P.buf.length >= 4) return;
+    P.buf += d; dots();
+    if (P.buf.length === 4) setTimeout(donePin, 150);
+  }
+  function donePin() {
+    var v = P.buf, cb = P.cb; P.buf = "";
+    if (P.mode === "verify") {
+      if (hashPin(v) === lock.hash) { P.fails = 0; closePin(); if (cb) cb(); return; }
+      if (++P.fails >= 5) { P.fails = 0; P.until = Date.now() + 30000; pmsg("غلط 5 مرات، انتظر 30 ثانية", true); }
+      else pmsg("الرمز غلط، جرب مرة ثانية", true);
+      dots(); return;
+    }
+    if (!P.first) { P.first = v; pmsg("اكتب نفس الرمز مرة ثانية للتأكيد"); dots(); return; }
+    if (P.first !== v) { P.first = ""; pmsg("الرمزين مو نفس الشي، ابدي من جديد", true); dots(); return; }
+    lock.hash = hashPin(v);
+    if (!put(LKEY, lock)) { lock.hash = ""; pmsg("ما انحفظ الرمز", true); return; }
+    closePin(); toast("انحفظ الرمز 🔒"); if (cb) cb();
+  }
 
   var tt; function toast(m) { var t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove("show"); }, 1900); }
 
   /* ---------- spatial navigation for the remote ---------- */
-  function scope() { return document.querySelector(".ov.show") || $("stage"); }
+  function scope() { var o = document.querySelectorAll(".ov.show"); return o.length ? o[o.length - 1] : $("stage"); }
   function focusables() {
     var all = scope().querySelectorAll("[data-nav]"), out = [];
     for (var i = 0; i < all.length; i++) { var e = all[i]; if (e.offsetParent !== null && !e.closest(".ov:not(.show)")) out.push(e); }
@@ -569,6 +666,10 @@
   var DIRS = { ArrowLeft:"L", ArrowRight:"R", ArrowUp:"U", ArrowDown:"D" };
   document.addEventListener("keydown", function (e) {
     var k = e.key, a = document.activeElement;
+    if ($("ovP").classList.contains("show")) {             /* number keys on the remote type the PIN */
+      if (/^[0-9]$/.test(k)) { e.preventDefault(); press(k); return; }
+      if (k === "Backspace" || k === "Delete") { e.preventDefault(); P.buf = P.buf.slice(0, -1); dots(); return; }
+    }
     if (k === "Escape" || k === "GoBack" || (k === "Backspace" && (!a || a.tagName !== "INPUT"))) {
       if (window.tvBack()) e.preventDefault(); return;
     }
@@ -579,6 +680,7 @@
 
   /* hooks the Android app calls on Back and when the launcher comes back to the front */
   window.tvBack = function () {
+    if ($("ovP").classList.contains("show")) { closePin(); return true; }
     if ($("ovT").classList.contains("show")) { closeTheme(); return true; }
     if ($("ov").classList.contains("show")) { closeEditor(); return true; }
     if (editing) { $("editBtn").click(); return true; }
