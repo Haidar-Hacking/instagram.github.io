@@ -1,6 +1,8 @@
 package com.haidar.tvhome;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -16,8 +18,11 @@ import android.media.tv.TvInputManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.InputType;
 import android.util.Base64;
+import android.view.KeyEvent;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -25,6 +30,8 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -165,6 +172,47 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void showTextDialog(String title, String value, String type) {
+        final EditText et = new EditText(this);
+        et.setText(value == null ? "" : value);
+        et.setSelection(et.getText().length());
+        et.setSingleLine(true);
+        et.setInputType("url".equals(type)
+                ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
+                : InputType.TYPE_CLASS_TEXT);
+        et.setImeOptions(EditorInfo.IME_ACTION_DONE);
+
+        final AlertDialog dialog = new AlertDialog.Builder(this, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle(title)
+                .setView(et)
+                .setPositiveButton("تم", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) { sendText(et.getText().toString()); }
+                })
+                .setNegativeButton("إلغاء", null)
+                .create();
+        et.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_GO) {
+                    sendText(et.getText().toString());
+                    dialog.dismiss();
+                    return true;
+                }
+                return false;
+            }
+        });
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        dialog.show();
+        et.requestFocus();
+    }
+
+    private void sendText(String text) {
+        web.evaluateJavascript("window.tvTextDone && window.tvTextDone(" + JSONObject.quote(text) + ")", null);
+    }
+
     private boolean tryStart(Intent i) {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try { startActivity(i); return true; } catch (Exception e) { return false; }
@@ -294,6 +342,18 @@ public class MainActivity extends Activity {
             if (uri != null && tryStart(new Intent(Intent.ACTION_VIEW, uri))) return;
             if (tryStart(new Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI))) return;
             toast("ما كدرت أفتح هذا المدخل");
+        }
+
+        /**
+         * Text entry in a native dialog: the keyboard comes up reliably for a native EditText, whereas
+         * Chrome may hide a keyboard it did not open itself. The result goes back to window.tvTextDone(text).
+         */
+        @JavascriptInterface
+        public void promptText(final String title, final String value, final String type) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() { showTextDialog(title, value, type); }
+            });
         }
 
         /** Bring up the on-screen keyboard for the focused field (only when the user asks for it). */

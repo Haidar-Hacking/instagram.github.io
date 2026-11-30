@@ -488,8 +488,19 @@
       setTimeout(function () { if (document.activeElement !== el) el.setAttribute("readonly", ""); }, 0);
     });
   });
+  var FIELD = { fName:"الاسم", fIcon:"الرمز: رابط صورة أو إيموجي أو حروف", fLink:"رابط الفتح" }, pendingInput = null;
+  /* the Android app answers promptText() with the typed text */
+  window.tvTextDone = function (v) {
+    var el = pendingInput; pendingInput = null; if (!el) return;
+    el.value = v; el.dispatchEvent(new Event("input")); focusIn(el);
+  };
   $("kbBtn").onclick = function () {
     var el = lastInput && lastInput.offsetParent !== null ? lastInput : $("fName");
+    if (NATIVE && typeof window.Android.promptText === "function") {   /* native text box: keyboard always shows */
+      pendingInput = el;
+      window.Android.promptText(FIELD[el.id] || "", el.value.charAt(0) === "(" ? "" : el.value, el.type);
+      return;
+    }
     el.removeAttribute("readonly");
     el.focus();
     el.click();
