@@ -52,9 +52,15 @@
   .deep .hero { opacity:0; pointer-events:none; }
 
   /* ---------- content ---------- */
-  .content { position:absolute; top:19.2em; bottom:-12.8em; inset-inline:0; z-index:4; overflow:hidden;
-             padding:0 3.6em 3em; transition:transform .28s ease-out; will-change:transform; }
-  .deep .content { transform:translateY(-12.8em); }
+  .content { --lift:12.8em; position:absolute; top:19.2em; bottom:calc(-1 * var(--lift)); inset-inline:0; z-index:4; overflow:hidden;
+             padding:0 3.6em 3em; scroll-padding:1em 0 2.5em; transition:transform .28s ease-out; will-change:transform; }
+  .deep .content { transform:translateY(calc(-1 * var(--lift))); }
+  /* with TV inputs there is one more row, so the title gets smaller */
+  .has-in .hero { top:6.2em; } .has-in .hero h1 { font-size:2.8em; } .has-in .hero p { display:none; }
+  .has-in .content { top:13.6em; --lift:7.2em; }
+  .tile.in { width:8.4em; }
+  .tile.in .art { background:linear-gradient(135deg,#25345c,#10172b); }
+  .tile.in .art .em { font-size:2.1em; }
   .label { font-size:1.15em; font-weight:700; color:#e7eaf2; margin:0 0 .2em; display:flex; align-items:center; gap:.5em; }
   .label small { font-weight:400; color:var(--mute); font-size:.8em; }
   .row { display:flex; gap:1.5em; padding:.9em 1em 1.3em; margin:0 -1em; overflow:hidden; }
@@ -142,6 +148,8 @@
   </section>
 
   <main class="content" id="content">
+    <div class="label" id="inLabel" style="display:none">📺 التلفاز</div>
+    <div class="row" id="inputs" style="display:none"></div>
     <div class="label" id="favLabel">المفضلة</div>
     <div class="row" id="fav"></div>
     <div class="label">كل التطبيقات <small id="count"></small></div>
@@ -229,12 +237,20 @@
   var apps = get(KEY, null), hidden = get(HKEY, []), theme = get(TKEY, { wall:"auto", accent:"#ffb400", custom:"" });
   if (!Array.isArray(apps)) apps = NATIVE ? [] : clone(DEFAULT);
   if (!Array.isArray(hidden)) hidden = [];
-  var editing = false, cur = -1, draft = null, SYS = {}, ICON = {}, TINY = {}, TONE = {};
+  var editing = false, cur = -1, draft = null, SYS = {}, ICON = {}, TINY = {}, TONE = {}, INPUTS = [];
+  var INICON = { hdmi:"🔌", tuner:"📡", other:"📺" };
+  /* the TV's inputs: HDMI ports, antenna/cable (TV only) */
+  function loadInputs() {
+    INPUTS = [];
+    if (!NATIVE || typeof window.Android.getInputs !== "function") return;
+    try { INPUTS = JSON.parse(window.Android.getInputs()) || []; } catch (e) { INPUTS = []; }
+  }
   function save() { return put(KEY, apps); }
 
   /* ---------- installed apps (TV only) ---------- */
   function sync() {
     if (!NATIVE) return;
+    loadInputs();
     var list = []; try { list = JSON.parse(window.Android.getApps()); } catch (e) {}
     SYS = {}; list.forEach(function (x) { SYS[x.pkg] = x; });
     var have = {};
@@ -358,7 +374,25 @@
     b.onclick = function () { editing ? openEditor(i) : openApp(a); };
     return b;
   }
+  function inputTile(x) {
+    var b = document.createElement("button"); b.className = "tile in"; b.setAttribute("data-nav", "");
+    var art = document.createElement("div"); art.className = "art"; text(art, INICON[x.type] || "📺");
+    var nm = document.createElement("span"); nm.className = "name"; nm.textContent = x.name;
+    b.appendChild(art); b.appendChild(nm);
+    b.onfocus = function () {
+      $("stage").classList.remove("deep");
+      hero("التلفاز", x.name, "اضغط OK حتى تحوّل التلفاز على " + x.name);
+      bgFor(null);
+    };
+    b.onclick = function () { window.Android.openInput(x.id); };
+    return b;
+  }
   function render() {
+    var inBox = $("inputs"); inBox.innerHTML = "";
+    INPUTS.forEach(function (x) { inBox.appendChild(inputTile(x)); });
+    var hasIn = INPUTS.length > 0;
+    inBox.style.display = $("inLabel").style.display = hasIn ? "" : "none";
+    $("stage").classList.toggle("has-in", hasIn);
     var fav = $("fav"), grid = $("grid"); fav.innerHTML = ""; grid.innerHTML = "";
     var nf = 0, ng = 0;
     apps.forEach(function (a, i) { if (a.fav) { fav.appendChild(tile(a, i, true)); nf++; } else { grid.appendChild(tile(a, i, false)); ng++; } });

@@ -2,6 +2,7 @@ package com.haidar.tvhome;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -9,6 +10,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.media.tv.TvContract;
+import android.media.tv.TvInputInfo;
+import android.media.tv.TvInputManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -160,6 +164,35 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean tryStart(Intent i) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); return true; } catch (Exception e) { return false; }
+    }
+
+    private TvInputManager inputs() {
+        try { return (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE); } catch (Exception e) { return null; }
+    }
+
+    /** Whether the user hid this input in the TV's settings (API 24+; older TVs have no such setting). */
+    private boolean hiddenInput(TvInputInfo info) {
+        try {
+            Object h = TvInputInfo.class.getMethod("isHidden", Context.class).invoke(info, this);
+            return Boolean.TRUE.equals(h);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** The name the user gave the input in the TV's settings (API 24+), else the system name. */
+    private String inputName(TvInputInfo info) {
+        try {
+            Object c = TvInputInfo.class.getMethod("loadCustomLabel", Context.class).invoke(info, this);
+            if (c != null && c.toString().trim().length() > 0) return c.toString();
+        } catch (Exception ignored) { }
+        CharSequence l = info.loadLabel(this);
+        return l == null ? info.getId() : l.toString();
+    }
+
     private static String encode(Drawable d, int w, int h) {
         Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(bmp);
@@ -224,6 +257,42 @@ public class MainActivity extends Activity {
             if (i == null) { toast("ما كدرت أفتح التطبيق"); return; }
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try { startActivity(i); } catch (Exception e) { toast("ما كدرت أفتح التطبيق"); }
+        }
+
+        /** The TV's inputs (HDMI ports, antenna/cable tuner...) as JSON: [{id, name, type}]. */
+        @JavascriptInterface
+        public String getInputs() {
+            JSONArray arr = new JSONArray();
+            TvInputManager tim = inputs();
+            if (tim == null) return "[]";
+            try {
+                for (TvInputInfo info : tim.getTvInputList()) {
+                    if (hiddenInput(info) || info.getParentId() != null) continue;  // skip hidden and CEC sub-devices
+                    int t = info.getType();
+                    JSONObject o = new JSONObject();
+                    o.put("id", info.getId());
+                    o.put("name", inputName(info));
+                    o.put("type", t == TvInputInfo.TYPE_HDMI ? "hdmi" : t == TvInputInfo.TYPE_TUNER ? "tuner" : "other");
+                    arr.put(o);
+                }
+            } catch (Exception ignored) { }
+            return arr.toString();
+        }
+
+        /** Switch the TV to an input: HDMI passthrough, or the channels of a tuner input. */
+        @JavascriptInterface
+        public void openInput(String id) {
+            Uri uri = null;
+            TvInputManager tim = inputs();
+            try {
+                TvInputInfo info = tim == null ? null : tim.getTvInputInfo(id);
+                uri = info != null && info.isPassthroughInput()
+                        ? TvContract.buildChannelUriForPassthroughInput(id)
+                        : TvContract.buildChannelsUriForInput(id);
+            } catch (Exception ignored) { }
+            if (uri != null && tryStart(new Intent(Intent.ACTION_VIEW, uri))) return;
+            if (tryStart(new Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI))) return;
+            toast("ما كدرت أفتح هذا المدخل");
         }
 
         @JavascriptInterface
